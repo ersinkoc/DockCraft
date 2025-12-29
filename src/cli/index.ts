@@ -1,0 +1,182 @@
+// =====================================================
+// CLI ENTRY POINT
+// =====================================================
+
+import type { ParsedArgs } from '../types.js';
+import { parseArgs } from './parser.js';
+import { success, error, title } from './output.js';
+
+// Commands
+import { init } from './commands/init.js';
+import { generate } from './commands/generate.js';
+import { ports as portsCmd } from './commands/ports.js';
+import { presets as presetsCmd } from './commands/presets.js';
+
+/**
+ * CLI version
+ */
+const VERSION = '1.0.0';
+
+/**
+ * Command handlers
+ */
+const commands = new Map<string, (args: ParsedArgs) => void | Promise<void>>();
+
+// Register commands
+commands.set('init', init);
+commands.set('generate', generate);
+commands.set('ports', portsCmd);
+commands.set('presets', presetsCmd);
+
+/**
+ * Show help
+ */
+function showHelp(command?: string): void {
+  if (command) {
+    showCommandHelp(command);
+  } else {
+    showGeneralHelp();
+  }
+}
+
+/**
+ * Show general help
+ */
+function showGeneralHelp(): void {
+  console.log(`
+@oxog/dockcraft - Zero-Dependency Docker Orchestration Toolkit
+
+VERSION:
+  ${VERSION}
+
+USAGE:
+  dockcraft <command> [options]
+
+COMMANDS:
+  init          Initialize a new dockcraft configuration
+  generate      Generate Docker files from config
+  ports         Check port availability
+  presets       List available presets
+
+GLOBAL OPTIONS:
+  -h, --help    Show this help message
+  -v, --version Show version information
+
+Run "dockcraft <command> --help" for command-specific help.
+`);
+}
+
+/**
+ * Show command-specific help
+ */
+function showCommandHelp(command: string): void {
+  switch (command) {
+    case 'init':
+      console.log(`
+USAGE:
+  dockcraft init [options]
+
+OPTIONS:
+  --preset <name>     Use a preset configuration
+  --name <name>       Project name
+  --port <port>       App port
+  --services <list>   Comma-separated service list
+  --output <dir>      Output directory
+  -y, --yes           Skip prompts, use defaults
+`);
+      break;
+    case 'generate':
+      console.log(`
+USAGE:
+  dockcraft generate [options]
+
+OPTIONS:
+  --config <file>     Config file path (default: dockcraft.config.ts)
+  --dry-run           Preview without writing
+  --force             Overwrite existing files
+  --output <dir>      Output directory
+`);
+      break;
+    case 'ports':
+      console.log(`
+USAGE:
+  dockcraft ports [options]
+
+OPTIONS:
+  --check <ports>     Check specific ports (comma-separated)
+  --range <start-end> Scan port range
+  --json              Output as JSON
+`);
+      break;
+    case 'presets':
+      console.log(`
+USAGE:
+  dockcraft presets [name]
+
+ARGUMENTS:
+  name                Preset name to show details
+`);
+      break;
+    default:
+      console.log(`Unknown command: ${command}`);
+  }
+}
+
+/**
+ * Show version
+ */
+function showVersion(): void {
+  console.log(`@oxog/dockcraft v${VERSION}`);
+}
+
+/**
+ * Main CLI entry point
+ */
+export async function main(cliArgs: string[] = process.argv.slice(2)): Promise<void> {
+  const args = parseArgs(cliArgs);
+
+  // Handle no command
+  if (!args.command) {
+    if (args.flags.has('version') || args.flags.has('v')) {
+      showVersion();
+      return;
+    }
+    showHelp();
+    return;
+  }
+
+  // Handle help flag
+  if (args.flags.has('help') || args.flags.has('h')) {
+    showHelp(args.command);
+    return;
+  }
+
+  // Handle version flag
+  if (args.flags.has('version') || args.flags.has('v')) {
+    showVersion();
+    return;
+  }
+
+  // Execute command
+  const handler = commands.get(args.command);
+  if (!handler) {
+    error(`Unknown command: ${args.command}`);
+    console.log('Run "dockcraft --help" for usage information.');
+    process.exit(1);
+  }
+
+  try {
+    await handler(args);
+  } catch (err) {
+    error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+}
+
+// Run if executed directly
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}

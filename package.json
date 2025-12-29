@@ -1,0 +1,64 @@
+{
+  "name": "@oxog/dockcraft",
+  "version": "1.0.0",
+  "description": "Zero-dependency Docker orchestration toolkit for Node.js projects",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "bin": {
+    "dockcraft": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "test:ui": "vitest --ui",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run build && npm run test",
+    "docs:dev": "cd website && npm run dev",
+    "docs:build": "cd website && npm run build",
+    "docs:preview": "cd website && npm run preview"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "docker",
+    "docker-compose",
+    "dockerfile",
+    "devops",
+    "containers",
+    "orchestration",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ersinkoc/dockcraft.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ersinkoc/dockcraft/issues"
+  },
+  "homepage": "https://dockcraft.oxog.dev",
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@vitest/coverage-v8": "^2.1.9",
+    "tsup": "^8.2.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}

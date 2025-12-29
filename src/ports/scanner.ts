@@ -1,0 +1,122 @@
+// =====================================================
+// PORT SCANNER
+// =====================================================
+
+import { createServer } from 'net';
+import type { PortResolveOptions } from '../types.js';
+
+/**
+ * Check if a port is available on localhost
+ * Returns true if port is available, false if in use
+ */
+export async function isPortAvailable(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = createServer();
+
+    server.once('error', () => {
+      // Port is in use
+      resolve(false);
+    });
+
+    server.once('listening', () => {
+      // Port is available
+      server.close(() => {
+        resolve(true);
+      });
+    });
+
+    // Try to bind to localhost only
+    server.listen(port, '127.0.0.1');
+
+    // Timeout after 1 second
+    setTimeout(() => {
+      server.close();
+      resolve(false);
+    }, 1000);
+  });
+}
+
+/**
+ * Check multiple ports for availability
+ * Returns a Map of port -> available (boolean)
+ */
+export async function checkPorts(ports: number[]): Promise<Map<number, boolean>> {
+  const results = new Map<number, boolean>();
+  await Promise.all(
+    ports.map(async (port) => {
+      results.set(port, await isPortAvailable(port));
+    })
+  );
+  return results;
+}
+
+/**
+ * Find the next available port starting from the given port
+ */
+export async function findNextAvailablePort(
+  startPort: number,
+  maxPort = 65535
+): Promise<number | undefined> {
+  for (let port = startPort; port <= maxPort; port++) {
+    if (await isPortAvailable(port)) {
+      return port;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Find an available port within a range
+ */
+export async function findAvailablePortInRange(
+  start: number,
+  end: number
+): Promise<number | undefined> {
+  for (let port = start; port <= end; port++) {
+    if (await isPortAvailable(port)) {
+      return port;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Resolve port based on strategy
+ */
+export async function resolvePort(options: PortResolveOptions = {}): Promise<number> {
+  const {
+    preferred = 3000,
+    strategy = 'auto',
+    range,
+  } = options;
+
+  switch (strategy) {
+    case 'fixed':
+      // Use exact port, throw if unavailable
+      if (await isPortAvailable(preferred)) {
+        return preferred;
+      }
+      throw new Error(`Port ${preferred} is already in use`);
+
+    case 'range':
+      // Find available in range
+      if (range) {
+        const [start, end = start + 100] = range;
+        const port = await findAvailablePortInRange(start, end);
+        if (port !== undefined) {
+          return port;
+        }
+        throw new Error(`No available port in range ${start}-${end}`);
+      }
+      // Fall through to auto if no range specified
+
+    case 'auto':
+    default:
+      // Find next available starting from preferred
+      const port = await findNextAvailablePort(preferred);
+      if (port !== undefined) {
+        return port;
+      }
+      throw new Error(`No available port found starting from ${preferred}`);
+  }
+}
