@@ -4,7 +4,7 @@ import {
   definePlugin,
   createServiceDefinition,
 } from '../../../src/plugins/api.js';
-import type { ServiceDefinition, Plugin } from '../../../src/types.js';
+import type { ServiceDefinition } from '../../../src/types.js';
 
 describe('Plugin API', () => {
   describe('defineService', () => {

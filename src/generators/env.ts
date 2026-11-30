@@ -5,6 +5,28 @@
 import type { ResolvedConfig } from '../types.js';
 
 /**
+ * Format a value for a dotenv / Compose `.env` file.
+ * Plain values are written as-is; values with whitespace, quotes, `#`, `$`
+ * or other special characters are single-quoted (taken literally, no
+ * interpolation); values that contain a single quote or a line break are
+ * double-quoted with `\\`, `"`, `\n` and `\r` escaped.
+ */
+export function envValue(value: string): string {
+  if (/^[\w@%+=:,./?&-]*$/.test(value)) {
+    return value;
+  }
+  if (!/['\r\n]/.test(value)) {
+    return `'${value}'`;
+  }
+  const escaped = value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r');
+  return `"${escaped}"`;
+}
+
+/**
  * Generate .env.example content
  */
 export function generateEnvExample(config: ResolvedConfig): string {
@@ -25,44 +47,44 @@ PORT=${config.app.port}
   if (config.services.postgres) {
     const pg = config.services.postgres;
     content += `\n# PostgreSQL\n`;
-    content += `DATABASE_URL=${pg.connectionString || ''}\n`;
-    content += `POSTGRES_HOST=${pg.name}\n`;
-    content += `POSTGRES_PORT=${pg.port}\n`;
-    content += `POSTGRES_USER=${pg.env.POSTGRES_USER || 'postgres'}\n`;
-    content += `POSTGRES_PASSWORD=${pg.env.POSTGRES_PASSWORD || 'postgres'}\n`;
-    content += `POSTGRES_DB=${pg.env.POSTGRES_DB || config.name}\n`;
+    content += `DATABASE_URL=${envValue(String(pg.connectionString || ''))}\n`;
+    content += `POSTGRES_HOST=${envValue(String(pg.name))}\n`;
+    content += `POSTGRES_PORT=${envValue(String(pg.port))}\n`;
+    content += `POSTGRES_USER=${envValue(String(pg.env.POSTGRES_USER || 'postgres'))}\n`;
+    content += `POSTGRES_PASSWORD=${envValue(String(pg.env.POSTGRES_PASSWORD || 'postgres'))}\n`;
+    content += `POSTGRES_DB=${envValue(String(pg.env.POSTGRES_DB || config.name))}\n`;
   }
 
   if (config.services.mysql) {
     const mysql = config.services.mysql;
     content += `\n# MySQL\n`;
-    content += `MYSQL_URL=${mysql.connectionString || ''}\n`;
-    content += `MYSQL_HOST=${mysql.name}\n`;
-    content += `MYSQL_PORT=${mysql.port}\n`;
-    content += `MYSQL_USER=${mysql.env.MYSQL_USER || 'root'}\n`;
-    content += `MYSQL_PASSWORD=${mysql.env.MYSQL_PASSWORD || mysql.env.MYSQL_ROOT_PASSWORD || 'root'}\n`;
-    content += `MYSQL_DATABASE=${mysql.env.MYSQL_DATABASE || config.name}\n`;
+    content += `MYSQL_URL=${envValue(String(mysql.connectionString || ''))}\n`;
+    content += `MYSQL_HOST=${envValue(String(mysql.name))}\n`;
+    content += `MYSQL_PORT=${envValue(String(mysql.port))}\n`;
+    content += `MYSQL_USER=${envValue(String(mysql.env.MYSQL_USER || 'root'))}\n`;
+    content += `MYSQL_PASSWORD=${envValue(String(mysql.env.MYSQL_PASSWORD || mysql.env.MYSQL_ROOT_PASSWORD || 'root'))}\n`;
+    content += `MYSQL_DATABASE=${envValue(String(mysql.env.MYSQL_DATABASE || config.name))}\n`;
   }
 
   if (config.services.mongo) {
     const mongo = config.services.mongo;
     content += `\n# MongoDB\n`;
-    content += `MONGO_URL=${mongo.connectionString || ''}\n`;
-    content += `MONGO_HOST=${mongo.name}\n`;
-    content += `MONGO_PORT=${mongo.port}\n`;
-    content += `MONGO_USER=${mongo.env.MONGO_INITDB_ROOT_USERNAME || 'mongo'}\n`;
-    content += `MONGO_PASSWORD=${mongo.env.MONGO_INITDB_ROOT_PASSWORD || 'mongo'}\n`;
-    content += `MONGO_DATABASE=${mongo.env.MONGO_INITDB_DATABASE || config.name}\n`;
+    content += `MONGO_URL=${envValue(String(mongo.connectionString || ''))}\n`;
+    content += `MONGO_HOST=${envValue(String(mongo.name))}\n`;
+    content += `MONGO_PORT=${envValue(String(mongo.port))}\n`;
+    content += `MONGO_USER=${envValue(String(mongo.env.MONGO_INITDB_ROOT_USERNAME || 'mongo'))}\n`;
+    content += `MONGO_PASSWORD=${envValue(String(mongo.env.MONGO_INITDB_ROOT_PASSWORD || 'mongo'))}\n`;
+    content += `MONGO_DATABASE=${envValue(String(mongo.env.MONGO_INITDB_DATABASE || config.name))}\n`;
   }
 
   if (config.services.redis) {
     const redis = config.services.redis;
     content += `\n# Redis\n`;
-    content += `REDIS_URL=${redis.connectionString || ''}\n`;
-    content += `REDIS_HOST=${redis.name}\n`;
-    content += `REDIS_PORT=${redis.port}\n`;
+    content += `REDIS_URL=${envValue(String(redis.connectionString || ''))}\n`;
+    content += `REDIS_HOST=${envValue(String(redis.name))}\n`;
+    content += `REDIS_PORT=${envValue(String(redis.port))}\n`;
     if (redis.env.REDIS_PASSWORD) {
-      content += `REDIS_PASSWORD=${redis.env.REDIS_PASSWORD}\n`;
+      content += `REDIS_PASSWORD=${envValue(String(redis.env.REDIS_PASSWORD))}\n`;
     }
   }
 

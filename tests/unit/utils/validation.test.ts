@@ -171,7 +171,27 @@ describe('validation', () => {
     it('rejects invalid images', () => {
       expect(isDockerImage('')).toBe(false);
       expect(isDockerImage('MyImage')).toBe(false);
-      expect(isDockerImage('my_image')).toBe(false);
+      expect(isDockerImage('-image')).toBe(false);
+      expect(isDockerImage('image:-tag')).toBe(false);
+      expect(isDockerImage('image tag')).toBe(false);
+      expect(isDockerImage('a'.repeat(256))).toBe(false);
+      expect(isDockerImage(42)).toBe(false);
+    });
+
+    it('accepts the full Docker reference grammar', () => {
+      // underscores, registries with ports and digests are all valid references
+      expect(isDockerImage('my_image')).toBe(true);
+      expect(isDockerImage('my_org/my_image:1')).toBe(true);
+      expect(isDockerImage('localhost:5000/app:1.2.3')).toBe(true);
+      expect(isDockerImage('ghcr.io/owner/app:v1')).toBe(true);
+      expect(isDockerImage(`nginx@sha256:${'a'.repeat(64)}`)).toBe(true);
+    });
+
+    it('rejects long hostile input quickly', () => {
+      const start = performance.now();
+      expect(isDockerImage(`${'a-'.repeat(120)}!`)).toBe(false);
+      expect(isDockerImage(`${'a.'.repeat(120)}:`)).toBe(false);
+      expect(performance.now() - start).toBeLessThan(100);
     });
   });
 

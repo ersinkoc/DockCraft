@@ -2,7 +2,7 @@
 // PRESET REGISTRY
 // =====================================================
 
-import type { PresetConfig, PresetName } from '../types.js';
+import type { PresetConfig } from '../types.js';
 
 /**
  * Preset registry

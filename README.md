@@ -35,14 +35,15 @@ npx @oxog/dockcraft init --preset express-postgres-redis
 npx @oxog/dockcraft generate
 ```
 
-### Programmatic
+### Config file
 
-Create `dockcraft.config.ts`:
+Create `dockcraft.config.ts` (or `.mts`, `.js`, `.mjs`, `.cjs`) and export the
+configuration as the default export:
 
 ```typescript
-import { dockcraft } from '@oxog/dockcraft';
+import { defineConfig } from '@oxog/dockcraft';
 
-await dockcraft({
+export default defineConfig({
   name: 'my-api',
   app: {
     port: 3000,
@@ -67,6 +68,13 @@ This creates:
 - `.dockerignore` - Optimized file exclusion
 - `.env.example` - Environment variables with connection strings
 
+Existing files are kept unless you pass `--force`.
+
+TypeScript config files are loaded with Node.js type stripping (Node.js 22.18+
+or 23.6+). On older Node.js versions use `dockcraft.config.mjs`. `dockcraft init`
+writes `dockcraft.config.mts`, which loads as an ES module in any project and
+only uses a type import, so it also works with `npx` without a local install.
+
 ## CLI Usage
 
 ```bash
@@ -89,6 +97,10 @@ dockcraft ports --check 3000,5432,6379
 dockcraft presets
 ```
 
+`init` refuses to overwrite an existing config unless `--force` is given.
+Commands exit with code 1 on errors (invalid config, unknown command or
+preset, invalid ports). `dockcraft ports --json` prints JSON only.
+
 ## API Usage
 
 ```typescript
@@ -98,15 +110,21 @@ import {
   getPreset,
   listPresets,
   resolvePort,
-  checkPort,
+  isPortAvailable,
+  checkPorts,
   getConnectionString,
 } from '@oxog/dockcraft';
 ```
 
 ### Main Function
 
+`dockcraft()` validates the config, resolves presets, services and ports, and
+writes the files (or only returns them with `{ dryRun: true }`). Invalid
+configuration throws a `ValidationErrorClass` (a `DockcraftError`) whose
+`errors` array lists every problem.
+
 ```typescript
-await dockcraft({
+const result = await dockcraft({
   name: 'my-app',
   preset: 'express-postgres',
   app: {
@@ -121,13 +139,22 @@ await dockcraft({
     overwrite: false,
   },
 });
+
+result.files;   // Map<file name, content>
+result.written; // paths written to disk
+
+// Preview only
+const preview = await dockcraft(config, { dryRun: true });
 ```
 
 ### Port Utilities
 
 ```typescript
 // Check if port is available
-const available = await checkPort(3000);
+const available = await isPortAvailable(3000);
+
+// Check several ports
+const results = await checkPorts([3000, 5432]); // Map<port, boolean>
 
 // Resolve port (auto-find if taken)
 const port = await resolvePort({
@@ -136,8 +163,8 @@ const port = await resolvePort({
 });
 
 // Find in range
-const port = await resolvePort({
-  preferred: 3000,
+const portInRange = await resolvePort({
+  strategy: 'range',
   range: [3000, 3100],
 });
 ```
@@ -155,21 +182,42 @@ const url = getConnectionString('postgres', {
 // => postgres://postgres:postgres@localhost:5432/myapp
 ```
 
+User, password and database are percent-encoded, MongoDB URLs include
+`?authSource=admin`, and Redis URLs include the password when one is given
+(`redis://:secret@localhost:6379`).
+
 ## Configuration
 
 ### App Configuration
 
 ```typescript
 app: {
-  port: 3000,              // App port or 'auto'
-  node: '20-alpine',       // Node.js version
-  workdir: '/app',         // Working directory
-  command: 'npm start',    // Start command
-  buildCommand: 'npm run build',
+  port: 3000,              // App port or 'auto' (default: 3000)
+  node: '20-alpine',       // Node.js image tag
+  workdir: '/app',         // Working directory (absolute path)
+  command: 'npm start',    // Dockerfile CMD
+  buildCommand: 'npm run build', // Builder stage command; '' = no build step
   multiStage: true,        // Multi-stage build
-  healthcheck: '/health',  // Health endpoint
-  env: ['API_KEY'],        // Required env vars
+  healthcheck: '/health',  // Health endpoint (2xx = healthy)
+  env: ['API_KEY'],        // Required env vars (.env.example + passed to the app container)
   volumes: ['./data:/app/data'],
+}
+```
+
+`app` is optional when a preset provides it.
+
+### Ports
+
+`port` on a service is the **host** port. The container keeps listening on the
+service's default port, so `postgres: { port: 5433 }` publishes `5433:5432`
+and other containers still connect to `postgres:5432`. `'auto'` picks the first
+free host port from the default port up; `{ start, end }` picks one in a range.
+
+```typescript
+services: {
+  postgres: { port: 5433 },             // 5433:5432
+  redis: { port: 'auto' },              // first free host port from 6379
+  mongo: { port: { start: 27100, end: 27200 } },
 }
 ```
 
@@ -180,7 +228,7 @@ services: {
   postgres: {
     version: '16',
     port: 5432,
-    database: 'myapp',
+    database: 'myapp',     // default: project name
     user: 'postgres',
     password: 'postgres',
   },
@@ -193,6 +241,9 @@ services: {
 
 ### Custom Services
 
+Any service with an `image` is a custom service. Its `port` is used for both
+the container and the host (default: 80).
+
 ```typescript
 services: {
   elasticsearch: {
@@ -202,8 +253,38 @@ services: {
       'discovery.type': 'single-node',
     },
     volumes: ['es_data:/usr/share/elasticsearch/data'],
+    healthcheck: 'curl -fs localhost:9200', // optional, run with CMD-SHELL
   },
 }
+```
+
+Service names must match `[a-zA-Z0-9][a-zA-Z0-9_.-]*` and images must be valid
+Docker image references. Environment values are written literally: a `$` is
+escaped as `$$` in `docker-compose.yml`, so Compose does not interpolate it.
+
+### Plugins
+
+```typescript
+import { defineConfig, defineService } from '@oxog/dockcraft';
+
+const rabbitmq = defineService({
+  name: 'rabbitmq',
+  image: (version) => `rabbitmq:${version}-management`,
+  defaultPort: 5672,
+  defaultVersion: '3',
+  ports: [15672],
+  connectionString: (svc) => `amqp://guest:guest@${svc.name}:${svc.port}`,
+});
+
+export default defineConfig({
+  name: 'my-api',
+  plugins: [
+    rabbitmq,
+    // Extra output files, written relative to output.dir
+    { name: 'notes', outputs: [{ name: 'notes', file: 'docker/NOTES.md', generate: (c) => `# ${c.name}\n` }] },
+  ],
+  services: { rabbitmq: {} },
+});
 ```
 
 ## Presets
@@ -280,7 +361,7 @@ mongo: {
 }
 ```
 
-Connection: `mongodb://user:pass@host:port/db`
+Connection: `mongodb://user:pass@host:port/db?authSource=admin`
 
 ### Redis
 
@@ -291,7 +372,10 @@ redis: {
 }
 ```
 
-Connection: `redis://host:port`
+Connection: `redis://host:port`, or `redis://:password@host:port` with a password.
+The official Redis image ignores `REDIS_PASSWORD`, so with a password the
+service is started with `--requirepass` (read from the container environment)
+and the health check authenticates via `REDISCLI_AUTH`.
 
 ## Generated Files
 
@@ -317,8 +401,16 @@ Complete setup with:
 Optimized exclusions:
 - `node_modules`
 - `.git`
+- `.env` and every `.env.*` file except `.env.example` (no secrets in images)
 - Test files
 - Documentation
+
+### Scripts and Makefile
+
+Add `'scripts'` and `'makefile'` to `output.files` to get `docker-build.sh`,
+`docker-up.sh`, `docker-down.sh`, `docker-logs.sh` (written executable) and a
+`Makefile`. They use the Docker Compose v2 CLI (`docker compose`); `make clean`
+runs `docker compose down -v --remove-orphans` for this project only.
 
 ### .env.example
 
@@ -333,4 +425,4 @@ MIT
 
 ---
 
-**GitHub**: [ersinkoc/dockcraft](https://github.com/ersinkoc/dockcraft)
+**GitHub**: [ersinkoc/DockCraft](https://github.com/ersinkoc/DockCraft)

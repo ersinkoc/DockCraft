@@ -59,14 +59,13 @@ export function isEnvVarName(value: unknown): value is string {
 }
 
 /**
- * Check if a value is a valid version string
- * Accepts: 1, 1.2, 1.2.3, v1.2.3, 16-alpine, etc.
+ * Check if a value is a valid Docker image tag / version string.
+ * Docker tag grammar: `[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}`.
+ * Accepts: 1, 1.2, 1.2.3, v1.2.3, 16-alpine, latest, etc.
  */
 export function isVersion(value: unknown): value is string {
   if (typeof value !== 'string') return false;
-  if (value.length === 0) return false;
-  // Allow common version formats
-  return /^[a-zA-Z0-9.\-]+$/.test(value);
+  return /^\w[\w.-]{0,127}$/.test(value);
 }
 
 /**
@@ -80,16 +79,73 @@ export function isProjectName(value: unknown): value is string {
 }
 
 /**
- * Check if a value is a valid Docker image reference
- * Docker image names use lowercase letters, digits, periods, and hyphens (not underscores)
+ * Check if a value is a valid Docker Compose service name.
+ * Compose accepts `[a-zA-Z0-9._-]+`; the first character must be alphanumeric.
+ * The name is also used verbatim in generated shell scripts and Makefile
+ * targets, so nothing outside this set is allowed.
+ */
+export function isComposeServiceName(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  return /^[a-zA-Z0-9][\w.-]{0,62}$/.test(value);
+}
+
+// Docker image reference grammar (github.com/distribution/reference)
+const DOMAIN_COMPONENT = '(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])';
+const DOMAIN = `${DOMAIN_COMPONENT}(?:\\.${DOMAIN_COMPONENT})*(?::[0-9]+)?`;
+const PATH_COMPONENT = '[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*';
+const TAG = '\\w[\\w.-]{0,127}';
+const DIGEST = '[A-Za-z][A-Za-z0-9]*(?:[-_+.][A-Za-z][A-Za-z0-9]*)*:[0-9a-fA-F]{32,}';
+const IMAGE_REFERENCE = new RegExp(
+  `^(?:${DOMAIN}/)?${PATH_COMPONENT}(?:/${PATH_COMPONENT})*(?::${TAG})?(?:@${DIGEST})?$`
+);
+
+/**
+ * Check if a value is a valid Docker image reference:
+ * `[registry[:port]/]path[/path...][:tag][@digest]`, path components lowercase.
  */
 export function isDockerImage(value: unknown): value is string {
   if (typeof value !== 'string') return false;
-  if (value.length === 0) return false;
-  // Simple validation: name:tag or just name (underscores not allowed in image names)
-  return /^[a-z0-9]+([.\-][a-z0-9]+)*(\/[a-z0-9]+([.\-][a-z0-9]+)*)*(:[\w.\-]+)?$/.test(
-    value
-  );
+  // References longer than 255 characters are rejected by Docker as well;
+  // the cap also bounds the regex work on hostile input.
+  if (value.length === 0 || value.length > 255) return false;
+  return IMAGE_REFERENCE.test(value);
+}
+
+/**
+ * Check if a value is an HTTP path usable in a generated health check.
+ * Quotes, backslashes, `$`, backticks and whitespace are rejected because the
+ * path is embedded in a shell command and a JavaScript string literal.
+ */
+export function isHealthcheckPath(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  return value.length <= 2048 && /^\/[\w\-.~%/?=&+,;:@]*$/.test(value);
+}
+
+/**
+ * Check if a value is a string without line breaks or NUL bytes.
+ * Used for values written into single-line Dockerfile instructions.
+ */
+export function isSingleLine(value: unknown): value is string {
+  return typeof value === 'string' && !/[\r\n\0]/.test(value);
+}
+
+/**
+ * Check if a value is an absolute container path usable as WORKDIR.
+ */
+export function isContainerPath(value: unknown): value is string {
+  return typeof value === 'string' && /^\/[\w./-]*$/.test(value);
+}
+
+/**
+ * Return the named-volume part of a volume spec (`name:/path[:mode]`),
+ * or undefined for bind mounts (`./src:/app`, `/host:/ctr`, `~/x:/y`)
+ * and anonymous volumes (`/data`).
+ */
+export function namedVolume(spec: string): string | undefined {
+  const index = spec.indexOf(':');
+  if (index <= 0) return undefined;
+  const source = spec.slice(0, index);
+  return /^[a-zA-Z0-9][\w.-]*$/.test(source) ? source : undefined;
 }
 
 /**

@@ -24,21 +24,28 @@ export async function ensureDir(path: string): Promise<void> {
  */
 export async function writeFile(
   filePath: string,
-  content: string
+  content: string,
+  mode?: number
 ): Promise<void> {
   const dir = dirname(filePath);
   await ensureDir(dir);
 
-  const tempPath = join(dir, `.${basename(filePath)}.tmp`);
+  // Unique temp name so concurrent writers of the same file cannot collide
+  const suffix = `${process.pid}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2)}`;
+  const tempPath = join(dir, `.${basename(filePath)}.${suffix}.tmp`);
 
   try {
-    await fs.writeFile(tempPath, content, 'utf8');
+    await fs.writeFile(tempPath, content, { encoding: 'utf8', mode });
+    if (mode !== undefined) {
+      // writeFile's mode is filtered by the umask; set it explicitly
+      await fs.chmod(tempPath, mode);
+    }
     await fs.rename(tempPath, filePath);
   } catch (error) {
     // Clean up temp file on error
-    try {
-      await fs.unlink(tempPath);
-    } catch {}
+    await fs.unlink(tempPath).catch(() => {
+      // the temp file may not exist; the original error is what matters
+    });
     throw error;
   }
 }

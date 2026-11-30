@@ -3,6 +3,7 @@
 // =====================================================
 
 import type { ServiceDefinition, ResolvedServiceConfig } from '../types.js';
+import { urlPart } from './image.js';
 
 /**
  * MySQL service definition
@@ -27,6 +28,6 @@ export const mysqlService: ServiceDefinition = {
     const database = config.env.MYSQL_DATABASE || 'myapp';
     const host = config.name;
     const port = config.port;
-    return `mysql://${user}:${password}@${host}:${port}/${database}`;
+    return `mysql://${urlPart(user)}:${urlPart(password)}@${host}:${port}/${urlPart(database)}`;
   },
 };

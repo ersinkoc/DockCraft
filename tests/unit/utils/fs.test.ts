@@ -13,13 +13,14 @@ import {
   getExtension,
 } from '../../../src/utils/fs.js';
 import { mkdtempSync, rmSync } from 'fs';
-import { join, sep } from 'path';
+import { join } from 'path';
+import { tmpdir } from 'os';
 
 describe('fs utilities', () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync('dockcraft-test-');
+    tempDir = mkdtempSync(join(tmpdir(), 'dockcraft-test-'));
   });
 
   afterEach(() => {
@@ -208,11 +209,11 @@ describe('fs utilities', () => {
     });
 
     it('does not include directories', async () => {
-      const subDir = join(tempDir, 'subdir');
+      await ensureDir(join(tempDir, 'subdir'));
       await writeFile(join(tempDir, 'file.txt'), 'content');
       const files = await listFiles(tempDir);
       expect(files).toHaveLength(1);
-      expect(files[0].slice(-8)).toBe('file.txt'); // Last 8 chars
+      expect(files[0]?.slice(-8)).toBe('file.txt'); // Last 8 chars
     });
 
     it('handles recursive: false', async () => {
@@ -221,7 +222,7 @@ describe('fs utilities', () => {
       await writeFile(join(subDir, 'child.txt'), 'child');
       const files = await listFiles(tempDir, { recursive: false });
       expect(files).toHaveLength(1);
-      expect(files[0].includes('root.txt')).toBe(true);
+      expect(files[0]?.includes('root.txt')).toBe(true);
     });
 
     it('handles deeply nested directories', async () => {
@@ -245,7 +246,7 @@ describe('fs utilities', () => {
   describe('getRelativePath', () => {
     it('returns relative path', () => {
       const result = getRelativePath(join('a', 'b', 'c'), join('a', 'b', 'c', 'd', 'e'));
-      expect(result).toMatch(/d[\/\\]e/); // Handle both separators
+      expect(result).toMatch(/d[/\\]e/); // Handle both separators
     });
 
     it('handles parent directory navigation', () => {

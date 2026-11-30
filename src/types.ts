@@ -14,8 +14,8 @@ export interface DockcraftConfig {
   name: string;
   /** Optional preset to start from */
   preset?: PresetName;
-  /** Application configuration */
-  app: AppConfig;
+  /** Application configuration (optional when a preset provides it) */
+  app?: AppConfig;
   /** Service definitions */
   services?: ServicesConfig;
   /** Output options */
@@ -28,21 +28,28 @@ export interface DockcraftConfig {
  * Application configuration
  */
 export interface AppConfig {
-  /** Application port (number or 'auto' for automatic assignment) */
-  port: number | 'auto';
+  /** Application port (number or 'auto' for automatic assignment, default: 3000) */
+  port?: number | 'auto';
   /** Node.js Docker image version (default: '20-alpine') */
   node?: string;
   /** Working directory in container (default: '/app') */
   workdir?: string;
-  /** Start command (default: 'npm start') */
+  /** Start command, used for the Dockerfile CMD (default: 'npm start') */
   command?: string;
-  /** Build command for multi-stage builds (default: 'npm run build') */
+  /**
+   * Build command run in the builder stage of multi-stage builds
+   * (default: 'npm run build'). Set to '' for apps without a build step;
+   * the production stage then copies the whole builder workdir instead of `dist/`.
+   */
   buildCommand?: string;
-  /** Required environment variable names (for documentation) */
+  /**
+   * Required environment variable names. They are listed in `.env.example`
+   * and passed through to the app container in docker-compose.yml.
+   */
   env?: string[];
   /** Volume mappings */
   volumes?: string[];
-  /** Health check endpoint path */
+  /** Health check endpoint path (e.g. '/health') */
   healthcheck?: string;
   /** Use multi-stage build (default: true) */
   multiStage?: boolean;
@@ -120,6 +127,8 @@ export interface RedisConfig extends ServiceConfig {
 export interface CustomServiceConfig extends ServiceConfig {
   /** Custom Docker image (e.g., 'elasticsearch:8.11.0') */
   image: string;
+  /** Health check command run inside the container with CMD-SHELL */
+  healthcheck?: string;
 }
 
 /**
@@ -229,9 +238,9 @@ export interface ResolvedServiceConfig {
   name: string;
   /** Docker image */
   image: string;
-  /** Container port */
+  /** Port the service listens on inside the container */
   port: number;
-  /** Host port mapping */
+  /** Published host port (defaults to `port` when undefined) */
   hostPort?: number;
   /** Environment variables */
   env: Record<string, string>;

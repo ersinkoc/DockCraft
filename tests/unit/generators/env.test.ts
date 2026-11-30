@@ -13,7 +13,7 @@ describe('Env generator', () => {
         node: '18',
         command: 'npm start',
         env: ['API_KEY', 'SECRET_TOKEN'],
-      },
+      } as unknown as ResolvedConfig['app'],
       services: {
         postgres: {
           name: 'postgres',

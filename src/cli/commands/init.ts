@@ -2,12 +2,28 @@
 // INIT COMMAND
 // =====================================================
 
+import { basename, join } from 'path';
 import type { ParsedArgs } from '../../types.js';
 import { getOption, getBooleanFlag, parseList } from '../parser.js';
 import { prompt, confirm, select, multiselect } from '../prompts.js';
-import { success, info, error, title } from '../output.js';
-import { writeFile } from '../../utils/fs.js';
+import { success, info, title } from '../output.js';
+import { fileExists, writeFile } from '../../utils/fs.js';
 import { listPresets } from '../../presets/index.js';
+import { isPort, isProjectName } from '../../utils/validation.js';
+
+/** File written by `init` */
+export const INIT_CONFIG_FILE = 'dockcraft.config.mts';
+
+/** Services that `init` can scaffold */
+export const INIT_SERVICES = ['postgres', 'mysql', 'mongo', 'redis'] as const;
+
+/**
+ * Derive a valid project name from a directory name
+ */
+export function defaultProjectName(dir: string): string {
+  const name = basename(dir).replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^[^a-zA-Z]+/, '');
+  return isProjectName(name) ? name : 'my-app';
+}
 
 /**
  * Execute init command
@@ -15,77 +31,102 @@ import { listPresets } from '../../presets/index.js';
 export async function init(args: ParsedArgs): Promise<void> {
   title('Dockcraft Init');
 
-  // Get options or prompt
-  const name = getOption(args, 'name') || await prompt('Project name');
-  const preset = getOption(args, 'preset');
-  const servicesOption = getOption(args, 'services');
-  const port = getOption(args, 'port') || await prompt('App port', '3000');
-  const outputDir = getOption(args, 'output') || await prompt('Output directory', './');
   const skipPrompts = getBooleanFlag(args, 'yes');
+  const force = getBooleanFlag(args, 'force');
+  const ask = (question: string, defaultValue: string): Promise<string> =>
+    skipPrompts ? Promise.resolve(defaultValue) : prompt(question, defaultValue);
+
+  // Get options or prompt
+  const name = getOption(args, 'name') || await ask('Project name', defaultProjectName(process.cwd()));
+  if (!isProjectName(name)) {
+    throw new Error(
+      `Invalid project name '${name}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`
+    );
+  }
+
+  const preset = getOption(args, 'preset');
+  const presets = listPresets();
+  if (preset && !presets.includes(preset)) {
+    throw new Error(`Unknown preset '${preset}'. Available presets: ${presets.join(', ')}`);
+  }
+
+  const portInput = getOption(args, 'port') || await ask('App port', '3000');
+  const port = portInput === 'auto' ? 'auto' : /^\d+$/.test(portInput) ? Number(portInput) : NaN;
+  if (port !== 'auto' && !isPort(port)) {
+    throw new Error(`Invalid port '${portInput}'. Must be a number between 1-65535 or 'auto'.`);
+  }
+
+  const outputDir = getOption(args, 'output') || await ask('Output directory', './');
 
   info(`Creating config for "${name}"`);
 
   // Select preset
   let selectedPreset = preset;
   if (!selectedPreset && !skipPrompts) {
-    const presets = listPresets();
     const usePreset = await confirm('Use a preset?');
     if (usePreset) {
-      const presetName = await select('Select preset:', presets);
-      selectedPreset = presetName;
+      selectedPreset = await select('Select preset:', presets);
     }
   }
 
   // Select services
   let selectedServices: string[] = [];
-  if (servicesOption) {
+  if (getOption(args, 'services')) {
     selectedServices = parseList(args, 'services');
   } else if (!skipPrompts && !selectedPreset) {
-    const availableServices = ['postgres', 'mysql', 'mongo', 'redis'];
-    selectedServices = await multiselect('Select services:', availableServices);
+    selectedServices = await multiselect('Select services:', [...INIT_SERVICES]);
+  }
+  const unknown = selectedServices.filter((s) => !(INIT_SERVICES as readonly string[]).includes(s));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown service(s): ${unknown.join(', ')}. Available services: ${INIT_SERVICES.join(', ')}`);
   }
 
-  // Generate config
-  const config = generateConfig(name, selectedPreset, selectedServices, port);
-
-  // Write config file
-  const configPath = `${outputDir}/dockcraft.config.ts`;
-  await writeFile(configPath, config);
+  // Write config file (never silently replace an existing one). The .mts
+  // extension makes Node.js load it as an ES module whatever the project's
+  // package.json "type" is.
+  const configPath = join(outputDir, INIT_CONFIG_FILE);
+  if (!force && (await fileExists(configPath))) {
+    throw new Error(`${configPath} already exists. Use --force to overwrite it.`);
+  }
+  await writeFile(configPath, generateConfig(name, selectedPreset, selectedServices, port));
 
   success(`Config file created: ${configPath}`);
   info('Run "dockcraft generate" to generate Docker files');
 }
 
 /**
- * Generate config file content
+ * Generate config file content. Every user-supplied value is emitted as a
+ * JSON literal, so it cannot inject code into the generated module.
  */
-function generateConfig(
+export function generateConfig(
   name: string,
   preset: string | undefined,
   services: string[],
-  port: string
+  port: number | 'auto'
 ): string {
-  let content = `import { dockcraft } from '@oxog/dockcraft';\n\n`;
-  content += `await dockcraft({\n`;
-  content += `  name: '${name}',\n`;
+  // Type-only import: erased when Node.js strips types, so the config loads
+  // even when @oxog/dockcraft is not installed in the project (npx usage).
+  let content = `import type { DockcraftConfig } from '@oxog/dockcraft';\n\n`;
+  content += `export default {\n`;
+  content += `  name: ${JSON.stringify(name)},\n`;
 
   if (preset) {
-    content += `  preset: '${preset}',\n`;
+    content += `  preset: ${JSON.stringify(preset)},\n`;
   }
 
   content += `  app: {\n`;
-  content += `    port: ${port},\n`;
+  content += `    port: ${JSON.stringify(port)},\n`;
   content += `  },\n`;
 
   if (services.length > 0) {
     content += `  services: {\n`;
     for (const service of services) {
-      content += `    ${service}: {},\n`;
+      content += `    ${JSON.stringify(service)}: {},\n`;
     }
     content += `  },\n`;
   }
 
-  content += `});\n`;
+  content += `} satisfies DockcraftConfig;\n`;
 
   return content;
 }

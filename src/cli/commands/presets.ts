@@ -16,8 +16,7 @@ export function presets(args: ParsedArgs): void {
     // Show preset details
     const preset = getPreset(presetName);
     if (!preset) {
-      console.log(`Preset '${presetName}' not found`);
-      return;
+      throw new Error(`Preset '${presetName}' not found. Run "dockcraft presets" to list available presets.`);
     }
 
     title(`Preset: ${presetName}`);

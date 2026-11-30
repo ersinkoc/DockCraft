@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateConfig, validateResolvedConfig } from '../../../src/core/validator.js';
-import type { DockcraftConfig } from '../../../src/types.js';
+import type { DockcraftConfig, ResolvedConfig } from '../../../src/types.js';
 
 describe('Validator missing coverage', () => {
   describe('validateConfig function edge cases', () => {
@@ -107,7 +107,7 @@ describe('Validator missing coverage', () => {
           port: 3000,
         },
         output: {
-          files: ['invalid-file'],
+          files: ['invalid-file' as never],
         },
       };
       const result = validateConfig(config);
@@ -141,7 +141,7 @@ describe('Validator missing coverage', () => {
         },
         services: {
           postgres: {
-            port: 'invalid' as unknown as string,
+            port: 'invalid' as never,
           },
         },
       };
@@ -254,7 +254,7 @@ describe('Validator missing coverage', () => {
           overwrite: false,
         },
       };
-      const result = validateResolvedConfig(config);
+      const result = validateResolvedConfig(config as unknown as ResolvedConfig);
       expect(result.valid).toBe(true);
     });
 
@@ -294,7 +294,7 @@ describe('Validator missing coverage', () => {
           overwrite: false,
         },
       };
-      const result = validateResolvedConfig(config);
+      const result = validateResolvedConfig(config as unknown as ResolvedConfig);
       expect(result.valid).toBe(false);
     });
   });

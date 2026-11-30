@@ -25,32 +25,49 @@ export {
 export type { PortResolveOptions, PortStrategy } from './types.js';
 
 // Connection strings
+/**
+ * Build a connection URL for a built-in service.
+ * User, password and database are percent-encoded, so passwords containing
+ * `@`, `:`, `/`, `#` or `?` produce valid URLs.
+ */
 export function getConnectionString(
   service: string,
   config: { host: string; port: number; database?: string; user?: string; password?: string }
 ): string {
-  switch (service) {
-    case 'postgres':
-      const pgUser = config.user ?? 'postgres';
-      const pgPass = config.password ?? 'postgres';
-      const pgDb = config.database ?? 'myapp';
-      return `postgres://${pgUser}:${pgPass}@${config.host}:${config.port}/${pgDb}`;
+  const enc = encodeURIComponent;
+  const { host, port } = config;
 
-    case 'mysql':
-      const mysqlUser = config.user ?? 'root';
-      const mysqlPass = config.password ?? 'root';
-      const mysqlDb = config.database ?? 'myapp';
-      return `mysql://${mysqlUser}:${mysqlPass}@${config.host}:${config.port}/${mysqlDb}`;
+  switch (service) {
+    case 'postgres': {
+      const user = config.user ?? 'postgres';
+      const password = config.password ?? 'postgres';
+      const database = config.database ?? 'myapp';
+      return `postgres://${enc(user)}:${enc(password)}@${host}:${port}/${enc(database)}`;
+    }
+
+    case 'mysql': {
+      const user = config.user ?? 'root';
+      const password = config.password ?? 'root';
+      const database = config.database ?? 'myapp';
+      return `mysql://${enc(user)}:${enc(password)}@${host}:${port}/${enc(database)}`;
+    }
 
     case 'mongo':
-    case 'mongodb':
-      const mongoUser = config.user ?? 'mongo';
-      const mongoPass = config.password ?? 'mongo';
-      const mongoDb = config.database ?? 'myapp';
-      return `mongodb://${mongoUser}:${mongoPass}@${config.host}:${config.port}/${mongoDb}`;
+    case 'mongodb': {
+      const user = config.user ?? 'mongo';
+      const password = config.password ?? 'mongo';
+      const database = config.database ?? 'myapp';
+      // Root users of the official image live in the `admin` database
+      return `mongodb://${enc(user)}:${enc(password)}@${host}:${port}/${enc(database)}?authSource=admin`;
+    }
 
-    case 'redis':
-      return `redis://${config.host}:${config.port}`;
+    case 'redis': {
+      if (config.password === undefined || config.password === '') {
+        return `redis://${host}:${port}`;
+      }
+      const user = config.user ? enc(config.user) : '';
+      return `redis://${user}:${enc(config.password)}@${host}:${port}`;
+    }
 
     default:
       throw new Error(`Unknown service: ${service}`);

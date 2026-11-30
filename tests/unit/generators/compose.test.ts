@@ -158,7 +158,9 @@ describe('Docker-compose generator', () => {
 
       expect(result).toContain('healthcheck:');
       expect(result).toContain('test:');
-      expect(result).toContain('[CMD, curl, "-f", "http://localhost:3000/health"]');
+      // node is always present in the app image; curl is not in node:*-alpine
+      expect(result).not.toContain('curl');
+      expect(result).toContain(`test: [CMD, node, "-e", "require('http').get('http://localhost:3000/health'`);
       expect(result).toContain('interval: 30s');
       expect(result).toContain('timeout: 3s');
       expect(result).toContain('retries: 3');

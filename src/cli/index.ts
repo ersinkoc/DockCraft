@@ -3,19 +3,15 @@
 // =====================================================
 
 import type { ParsedArgs } from '../types.js';
+import { VERSION } from '../version.js';
 import { parseArgs } from './parser.js';
-import { success, error, title } from './output.js';
+import { error } from './output.js';
 
 // Commands
 import { init } from './commands/init.js';
 import { generate } from './commands/generate.js';
 import { ports as portsCmd } from './commands/ports.js';
 import { presets as presetsCmd } from './commands/presets.js';
-
-/**
- * CLI version
- */
-const VERSION = '1.0.0';
 
 /**
  * Command handlers
@@ -81,7 +77,8 @@ OPTIONS:
   --name <name>       Project name
   --port <port>       App port
   --services <list>   Comma-separated service list
-  --output <dir>      Output directory
+  --output <dir>      Directory to write dockcraft.config.mts to
+  --force             Overwrite an existing config file
   -y, --yes           Skip prompts, use defaults
 `);
       break;
@@ -91,7 +88,7 @@ USAGE:
   dockcraft generate [options]
 
 OPTIONS:
-  --config <file>     Config file path (default: dockcraft.config.ts)
+  --config <file>     Config file path (default: first of dockcraft.config.{ts,mts,js,mjs,cjs})
   --dry-run           Preview without writing
   --force             Overwrite existing files
   --output <dir>      Output directory
@@ -118,7 +115,7 @@ ARGUMENTS:
 `);
       break;
     default:
-      console.log(`Unknown command: ${command}`);
+      showGeneralHelp();
   }
 }
 
@@ -130,14 +127,16 @@ function showVersion(): void {
 }
 
 /**
- * Main CLI entry point
+ * Main CLI entry point. Sets `process.exitCode` to 1 on failure.
  */
 export async function main(cliArgs: string[] = process.argv.slice(2)): Promise<void> {
   const args = parseArgs(cliArgs);
+  const wantsHelp = args.flags.has('help') || args.flags.has('h');
+  const wantsVersion = args.flags.has('version') || args.flags.has('v');
 
   // Handle no command
   if (!args.command) {
-    if (args.flags.has('version') || args.flags.has('v')) {
+    if (wantsVersion && !wantsHelp) {
       showVersion();
       return;
     }
@@ -145,14 +144,19 @@ export async function main(cliArgs: string[] = process.argv.slice(2)): Promise<v
     return;
   }
 
+  if (args.command === 'help') {
+    showHelp(args.positionals[0]);
+    return;
+  }
+
   // Handle help flag
-  if (args.flags.has('help') || args.flags.has('h')) {
+  if (wantsHelp) {
     showHelp(args.command);
     return;
   }
 
   // Handle version flag
-  if (args.flags.has('version') || args.flags.has('v')) {
+  if (wantsVersion) {
     showVersion();
     return;
   }
@@ -162,21 +166,14 @@ export async function main(cliArgs: string[] = process.argv.slice(2)): Promise<v
   if (!handler) {
     error(`Unknown command: ${args.command}`);
     console.log('Run "dockcraft --help" for usage information.');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   try {
     await handler(args);
   } catch (err) {
     error(err instanceof Error ? err.message : String(err));
-    process.exit(1);
+    process.exitCode = 1;
   }
-}
-
-// Run if executed directly
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    error(err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  });
 }

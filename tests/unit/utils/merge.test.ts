@@ -4,17 +4,17 @@ import { deepMerge, shallowMerge, mergeArrays } from '../../../src/utils/merge.j
 describe('merge', () => {
   describe('deepMerge', () => {
     it('merges simple objects', () => {
-      const result = deepMerge({ a: 1 }, { b: 2 });
+      const result = deepMerge<any>({ a: 1 }, { b: 2 });
       expect(result).toEqual({ a: 1, b: 2 });
     });
 
     it('right side wins for primitives', () => {
-      const result = deepMerge({ a: 1 }, { a: 2 });
+      const result = deepMerge<any>({ a: 1 }, { a: 2 });
       expect(result).toEqual({ a: 2 });
     });
 
     it('recursively merges nested objects', () => {
-      const result = deepMerge(
+      const result = deepMerge<any>(
         { a: { b: 1, c: 2 } },
         { a: { c: 3, d: 4 } }
       );
@@ -22,39 +22,39 @@ describe('merge', () => {
     });
 
     it('replaces arrays (does not merge)', () => {
-      const result = deepMerge({ a: [1, 2] }, { a: [3, 4] });
+      const result = deepMerge<any>({ a: [1, 2] }, { a: [3, 4] });
       expect(result).toEqual({ a: [3, 4] });
     });
 
     it('skips undefined values', () => {
-      const result = deepMerge({ a: 1 }, { a: undefined });
+      const result = deepMerge<any>({ a: 1 }, { a: undefined });
       expect(result).toEqual({ a: 1 });
     });
 
     it('handles null values', () => {
-      const result = deepMerge({ a: 1 }, { a: null });
+      const result = deepMerge<any>({ a: 1 }, { a: null });
       expect(result).toEqual({ a: null });
     });
 
     it('handles multiple objects', () => {
-      const result = deepMerge({ a: 1 }, { b: 2 }, { c: 3 });
+      const result = deepMerge<any>({ a: 1 }, { b: 2 }, { c: 3 });
       expect(result).toEqual({ a: 1, b: 2, c: 3 });
     });
 
     it('handles empty objects', () => {
-      const result = deepMerge({}, { a: 1 });
+      const result = deepMerge<any>({}, { a: 1 });
       expect(result).toEqual({ a: 1 });
     });
 
     it('handles non-objects', () => {
-      const result = deepMerge({ a: 1 }, null, undefined, { b: 2 });
+      const result = deepMerge<any>({ a: 1 }, null as never, undefined as never, { b: 2 });
       expect(result).toEqual({ a: 1, b: 2 });
     });
   });
 
   describe('shallowMerge', () => {
     it('merges objects shallowly', () => {
-      const result = shallowMerge({ a: { b: 1 } }, { a: { c: 2 } });
+      const result = shallowMerge<any>({ a: { b: 1 } }, { a: { c: 2 } });
       expect(result).toEqual({ a: { c: 2 } });
     });
 

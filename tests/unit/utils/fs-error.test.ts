@@ -1,6 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 
 // Import the actual module (not mocked)
 import * as fsUtils from '../../../src/utils/fs.js';
@@ -108,7 +107,7 @@ describe('fs error handling', () => {
       } as any);
 
       // After the first call, mkdir succeeds
-      mkdirSpy.mockRejectedValueOnce(eexistError).mockResolvedValue();
+      mkdirSpy.mockRejectedValueOnce(eexistError).mockResolvedValue(undefined);
 
       await expect(fsUtils.ensureDir('/tmp/test-dir')).resolves.not.toThrow();
 

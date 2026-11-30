@@ -3,6 +3,7 @@
 // =====================================================
 
 import type { ServiceDefinition, ResolvedServiceConfig } from '../types.js';
+import { urlPart } from './image.js';
 
 /**
  * MongoDB service definition
@@ -26,6 +27,7 @@ export const mongoService: ServiceDefinition = {
     const database = config.env.MONGO_INITDB_DATABASE || 'myapp';
     const host = config.name;
     const port = config.port;
-    return `mongodb://${user}:${password}@${host}:${port}/${database}`;
+    // The root user is created in the `admin` database by the official image.
+    return `mongodb://${urlPart(user)}:${urlPart(password)}@${host}:${port}/${urlPart(database)}?authSource=admin`;
   },
 };

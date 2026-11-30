@@ -85,7 +85,7 @@ describe('yaml', () => {
 
     it('handles arrays with nested objects (lines 66-77)', () => {
       const result = toYaml([{ name: 'Alice' }, { name: 'Bob' }]);
-      expect(result).toBe('-   name: Alice\n-   name: Bob');
+      expect(result).toBe('- name: Alice\n- name: Bob');
     });
 
     it('handles arrays with nested arrays (lines 66-77)', () => {
@@ -95,7 +95,7 @@ describe('yaml', () => {
 
     it('handles complex nested arrays with multiline (lines 66-77)', () => {
       const result = toYaml([{ a: { b: 'c' } }]);
-      expect(result).toContain('-   a:');
+      expect(result).toBe('- a:\n    b: c');
       expect(result).toContain('b: c');
     });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { template, templateDeep, multiline } from '../../../src/utils/template.js';
+import { templateDeep, multiline } from '../../../src/utils/template.js';
 
 describe('Template missing coverage', () => {
   describe('templateDeep', () => {

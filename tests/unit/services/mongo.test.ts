@@ -9,7 +9,7 @@ describe('MongoDB service', () => {
     });
 
     it('has correct image function', () => {
-      const image = mongoService.image('7');
+      const image = (mongoService.image as (version: string) => string)('7');
       expect(image).toBe('mongo:7');
     });
 
@@ -64,7 +64,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/myapp');
+      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/myapp?authSource=admin');
     });
 
     it('uses custom username', () => {
@@ -84,7 +84,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://admin:mongo@mongo:27017/myapp');
+      expect(result).toBe('mongodb://admin:mongo@mongo:27017/myapp?authSource=admin');
     });
 
     it('uses custom password', () => {
@@ -104,7 +104,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:secret123@mongo:27017/myapp');
+      expect(result).toBe('mongodb://mongo:secret123@mongo:27017/myapp?authSource=admin');
     });
 
     it('uses custom database name', () => {
@@ -124,7 +124,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/customdb');
+      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/customdb?authSource=admin');
     });
 
     it('uses custom service name', () => {
@@ -144,7 +144,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:mongo@mongodb:27017/myapp');
+      expect(result).toBe('mongodb://mongo:mongo@mongodb:27017/myapp?authSource=admin');
     });
 
     it('uses custom port', () => {
@@ -164,7 +164,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:mongo@mongo:27018/myapp');
+      expect(result).toBe('mongodb://mongo:mongo@mongo:27018/myapp?authSource=admin');
     });
 
     it('uses default values when env vars are missing', () => {
@@ -180,7 +180,7 @@ describe('MongoDB service', () => {
       };
 
       const result = mongoService.connectionString!(config);
-      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/myapp');
+      expect(result).toBe('mongodb://mongo:mongo@mongo:27017/myapp?authSource=admin');
     });
   });
 });

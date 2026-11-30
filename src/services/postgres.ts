@@ -3,13 +3,14 @@
 // =====================================================
 
 import type { ServiceDefinition, ResolvedServiceConfig } from '../types.js';
+import { urlPart, variantImage } from './image.js';
 
 /**
  * PostgreSQL service definition
  */
 export const postgresService: ServiceDefinition = {
   name: 'postgres',
-  image: (version: string) => `postgres:${version}-alpine`,
+  image: (version: string) => variantImage('postgres', version, 'alpine'),
   defaultPort: 5432,
   defaultVersion: '16',
   env: {
@@ -26,6 +27,6 @@ export const postgresService: ServiceDefinition = {
     const database = config.env.POSTGRES_DB || 'myapp';
     const host = config.name;
     const port = config.port;
-    return `postgres://${user}:${password}@${host}:${port}/${database}`;
+    return `postgres://${urlPart(user)}:${urlPart(password)}@${host}:${port}/${urlPart(database)}`;
   },
 };

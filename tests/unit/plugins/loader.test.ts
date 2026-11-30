@@ -15,8 +15,6 @@ describe('Plugin loader', () => {
 
   beforeEach(() => {
     // Clear test services before each test
-    const existing1 = getService('test-plugin-service-1');
-    const existing2 = getService('test-plugin-service-2');
 
     // Create test services
     testService1 = {

@@ -3,103 +3,120 @@
 // =====================================================
 
 /**
- * Convert a JavaScript value to YAML string
- * Handles: null, strings, numbers, booleans, arrays, objects
+ * Strings that may be emitted as plain (unquoted) scalars. Anything else is
+ * double-quoted. The whitelist deliberately excludes characters that carry
+ * meaning in block or flow context (`:`, `#`, `,`, `[`, `]`, `{`, `}`, quotes,
+ * whitespace, leading indicators such as `-`, `?`, `*`, `&`, `!`, `|`, `>`, `@`,
+ * `%`, and backticks).
+ */
+const PLAIN_SCALAR = /^[A-Za-z_/.][\w./=@+~-]*$/;
+
+/** `.5`, `.inf`, `.nan` are numbers in YAML. */
+const NUMBER_LIKE = /^\.(?:\d|inf$|nan$)/i;
+
+/** Durations such as `10s` or `1.5m` are never numbers in any YAML schema. */
+const DURATION = /^\d+(?:\.\d+)?(?:ns|us|ms|s|m|h)$/;
+
+/** Words that YAML 1.1 or 1.2 resolve to booleans or null. */
+const RESERVED_WORD = /^(?:y|n|yes|no|on|off|true|false|null)$/i;
+
+/**
+ * Convert a JavaScript value to a YAML string.
+ * Handles: null, strings, numbers, booleans, arrays and plain objects.
+ * Object entries whose value is `undefined` are omitted.
  *
  * @example
  * toYaml({ key: 'value', arr: [1, 2, 3] })
- * // => "key: value\\narr:\\n  - 1\\n  - 2\\n  - 3"
+ * // => "key: value\narr: [1, 2, 3]"
  */
 export function toYaml(obj: unknown, indent = 0): string {
-  const spaces = ' '.repeat(indent);
-
-  if (obj === null) {
-    return 'null';
+  if (isInline(obj)) {
+    return inlineValue(obj);
   }
-
-  if (typeof obj === 'string') {
-    return quoteStringIfNeeded(obj);
-  }
-
-  if (typeof obj === 'number' || typeof obj === 'boolean') {
-    return String(obj);
-  }
-
   if (Array.isArray(obj)) {
     return arrayToYaml(obj, indent);
   }
-
-  if (typeof obj === 'object') {
-    return objectToYaml(obj as Record<string, unknown>, indent);
-  }
-
-  // Fallback for unknown types
-  return String(obj);
+  return objectToYaml(obj as Record<string, unknown>, indent);
 }
 
 /**
- * Convert an array to YAML
+ * Whether a value fits on the same line as its key / sequence dash.
+ */
+function isInline(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every((item) => item === null || item === undefined || typeof item !== 'object');
+  }
+  return Object.values(value).every((item) => item === undefined);
+}
+
+/**
+ * Render a value that fits on one line.
+ */
+function inlineValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return 'null';
+  }
+  if (typeof value === 'string') {
+    return yamlScalar(value);
+  }
+  if (typeof value === 'number') {
+    if (Number.isFinite(value)) return String(value);
+    if (Number.isNaN(value)) return '.nan';
+    return value > 0 ? '.inf' : '-.inf';
+  }
+  if (typeof value === 'boolean') {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => inlineValue(item)).join(', ')}]`;
+  }
+  if (typeof value === 'object') {
+    return '{}';
+  }
+  // bigint, symbol, function: emit their string form as a quoted scalar
+  return JSON.stringify(String(value));
+}
+
+/**
+ * Convert a non-inline array to a block sequence
  */
 function arrayToYaml(arr: unknown[], indent: number): string {
   const spaces = ' '.repeat(indent);
-  const innerSpaces = ' '.repeat(indent + 2);
-
-  if (arr.length === 0) {
-    return '[]';
-  }
-
-  // For simple arrays of primitives, use inline format
-  if (
-    arr.every(
-      (item) =>
-        typeof item === 'string' ||
-        typeof item === 'number' ||
-        typeof item === 'boolean' ||
-        item === null
-    )
-  ) {
-    const items = arr.map((item) => toYaml(item, 0)).join(', ');
-    return `[${items}]`;
-  }
-
-  // Multi-line format for complex arrays
   const lines: string[] = [];
+
   for (const item of arr) {
-    const value = toYaml(item, indent + 2);
-    // Check if value contains newlines
-    if (value.includes('\n')) {
-      lines.push(`${spaces}- ${value.slice(indent + 2)}`);
+    if (isInline(item)) {
+      lines.push(`${spaces}- ${inlineValue(item)}`);
     } else {
-      lines.push(`${spaces}- ${value}`);
+      // Render the nested block one level deeper, then put the dash in front
+      // of its first line (compact notation: "- key: value").
+      const block = toYaml(item, indent + 2);
+      lines.push(`${spaces}- ${block.slice(indent + 2)}`);
     }
   }
+
   return lines.join('\n');
 }
 
 /**
- * Convert an object to YAML
+ * Convert a non-empty object to a block mapping
  */
 function objectToYaml(obj: Record<string, unknown>, indent: number): string {
-  const keys = Object.keys(obj);
-  if (keys.length === 0) {
-    return '{}';
-  }
-
   const spaces = ' '.repeat(indent);
   const lines: string[] = [];
 
-  for (const key of keys) {
-    const value = obj[key];
-    const valueStr = toYaml(value, indent + 2);
+  for (const [key, value] of Object.entries(obj)) {
+    if (value === undefined) continue;
+    const yamlKey = yamlScalar(key);
 
-    // Check if value is multiline
-    if (valueStr.includes('\n')) {
-      // Multiline value with proper indentation
-      lines.push(`${spaces}${key}:`);
-      lines.push(valueStr);
+    if (isInline(value)) {
+      lines.push(`${spaces}${yamlKey}: ${inlineValue(value)}`);
     } else {
-      // Single line value
-      lines.push(`${spaces}${key}: ${valueStr}`);
+      lines.push(`${spaces}${yamlKey}:`);
+      lines.push(toYaml(value, indent + 2));
     }
   }
 
@@ -107,43 +124,15 @@ function objectToYaml(obj: Record<string, unknown>, indent: number): string {
 }
 
 /**
- * Quote a string if needed for YAML
+ * Render a string as a YAML scalar, quoting it unless it is unambiguous
+ * as a plain scalar. Double-quoted output uses JSON escaping, which is a
+ * valid YAML double-quoted scalar.
  */
-function quoteStringIfNeeded(str: string): string {
-  // Empty string or starts with quote
-  if (str === '' || str.startsWith('"') || str.startsWith("'")) {
-    return `"${escapeString(str)}"`;
+export function yamlScalar(str: string): string {
+  if ((PLAIN_SCALAR.test(str) || DURATION.test(str)) && !RESERVED_WORD.test(str) && !NUMBER_LIKE.test(str)) {
+    return str;
   }
-
-  // YAML special indicators
-  if (/^[\-\?:\[\]{},&*#|!<>@%'"`]/.test(str)) {
-    return `"${escapeString(str)}"`;
-  }
-
-  // Contains special characters that need quoting
-  if (/[:\s#]/.test(str)) {
-    return `"${escapeString(str)}"`;
-  }
-
-  // Strings that look like numbers or booleans
-  if (/^(true|false|null|NaN|Infinity|\-?\d+(\.\d+)?)$/.test(str)) {
-    return `"${escapeString(str)}"`;
-  }
-
-  // Escape any special characters
-  return escapeString(str);
-}
-
-/**
- * Escape special characters in a string
- */
-function escapeString(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')  // Backslash
-    .replace(/"/g, '\\"')     // Double quote
-    .replace(/\n/g, '\\n')    // Newline
-    .replace(/\r/g, '\\r')    // Carriage return
-    .replace(/\t/g, '\\t');   // Tab
+  return JSON.stringify(str);
 }
 
 /**

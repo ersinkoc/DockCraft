@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   getDefaultPort,
-  listDefaultPorts,
   isServicePort,
   getServiceByPort,
   DEFAULT_PORTS,

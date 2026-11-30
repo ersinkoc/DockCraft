@@ -1,6 +1,7 @@
-import { dockcraft } from '@oxog/dockcraft';
+import { defineConfig } from '@oxog/dockcraft';
 
-await dockcraft({
+// Loaded by `dockcraft generate`: the config must be the default export.
+export default defineConfig({
   name: 'my-api',
   app: {
     port: 3000,

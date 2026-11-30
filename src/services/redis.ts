@@ -3,13 +3,14 @@
 // =====================================================
 
 import type { ServiceDefinition, ResolvedServiceConfig } from '../types.js';
+import { urlPart, variantImage } from './image.js';
 
 /**
  * Redis service definition
  */
 export const redisService: ServiceDefinition = {
   name: 'redis',
-  image: (version: string) => `redis:${version}-alpine`,
+  image: (version: string) => variantImage('redis', version, 'alpine'),
   defaultPort: 6379,
   defaultVersion: '7',
   env: {},
@@ -19,6 +20,8 @@ export const redisService: ServiceDefinition = {
   connectionString: (config: ResolvedServiceConfig) => {
     const host = config.name;
     const port = config.port;
-    return `redis://${host}:${port}`;
+    const password = config.env.REDIS_PASSWORD;
+    const auth = password ? `:${urlPart(password)}@` : '';
+    return `redis://${auth}${host}:${port}`;
   },
 };

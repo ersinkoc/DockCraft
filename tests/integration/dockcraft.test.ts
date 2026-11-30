@@ -1,14 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { dockcraft, defineConfig } from '../../src/index.js';
-import { writeFile, removeDir, fileExists } from '../../src/utils/fs.js';
+import { writeFile, fileExists } from '../../src/utils/fs.js';
 import { mkdtempSync, rmSync } from 'fs';
 import { join } from 'path';
+import { tmpdir } from 'os';
 
 describe('dockcraft integration', () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync('dockcraft-integration-');
+    tempDir = mkdtempSync(join(tmpdir(), 'dockcraft-integration-'));
   });
 
   afterEach(() => {

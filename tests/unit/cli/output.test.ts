@@ -62,7 +62,7 @@ describe('CLI output', () => {
       title('Test');
       const calls = consoleLogSpy.mock.calls;
       // Find the underline call - it's one of the calls
-      const found = calls.some((call) => call[0]?.includes('===='));
+      const found = calls.some((call) => String(call[0]).includes('===='));
       expect(found).toBe(true);
     });
   });

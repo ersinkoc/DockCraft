@@ -155,7 +155,7 @@ describe('Port scanner', () => {
         const result = await resolvePort({
           preferred: 58400,
           strategy: 'range',
-          range: [58400],
+          range: [58400] as unknown as [number, number],
         });
         expect(typeof result).toBe('number');
       });

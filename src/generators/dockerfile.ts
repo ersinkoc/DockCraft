@@ -3,6 +3,21 @@
 // =====================================================
 
 import type { ResolvedConfig, GeneratorContext } from '../types.js';
+import { nodeHealthcheckScript } from './healthcheck.js';
+
+/**
+ * Render the start command as a Dockerfile CMD instruction.
+ * Simple commands (`npm start`, `node dist/index.js`) use the exec (JSON)
+ * form so the process receives signals directly; anything that needs a shell
+ * (quotes, pipes, `&&`, variables) uses the shell form.
+ */
+export function dockerCmd(command: string): string {
+  const words = command.trim().split(/\s+/);
+  if (words.every((word) => /^[\w@%+=:,./-]+$/.test(word))) {
+    return `CMD ${JSON.stringify(words).replace(/","/g, '", "')}`;
+  }
+  return `CMD ${command.trim()}`;
+}
 
 /**
  * Generate Dockerfile content
@@ -11,9 +26,10 @@ export function generateDockerfile(
   config: ResolvedConfig,
   _context: GeneratorContext
 ): string {
-  const { app, name } = config;
+  const { app } = config;
   const { node, workdir, command, buildCommand, multiStage, healthcheck } = app;
   const port = app.port;
+  const hasBuild = buildCommand.trim() !== '';
 
   let dockerfile = '';
 
@@ -28,8 +44,10 @@ export function generateDockerfile(
     dockerfile += `RUN npm ci && npm cache clean --force\n\n`;
     dockerfile += `# Copy source files\n`;
     dockerfile += `COPY . .\n\n`;
-    dockerfile += `# Build application\n`;
-    dockerfile += `RUN npm run build 2>/dev/null || true\n\n`;
+    if (hasBuild) {
+      dockerfile += `# Build application\n`;
+      dockerfile += `RUN ${buildCommand.trim()}\n\n`;
+    }
 
     dockerfile += `# Production stage\n`;
     dockerfile += `FROM node:${node}\n\n`;
@@ -37,9 +55,13 @@ export function generateDockerfile(
     dockerfile += `ENV NODE_ENV=production\n\n`;
 
     dockerfile += `# Copy from builder\n`;
-    dockerfile += `COPY --from=builder ${workdir}/node_modules ./node_modules\n`;
-    dockerfile += `COPY --from=builder ${workdir}/dist ./dist\n`;
-    dockerfile += `COPY --from=builder ${workdir}/package*.json ./\n\n`;
+    if (hasBuild) {
+      dockerfile += `COPY --from=builder ${workdir}/node_modules ./node_modules\n`;
+      dockerfile += `COPY --from=builder ${workdir}/dist ./dist\n`;
+      dockerfile += `COPY --from=builder ${workdir}/package*.json ./\n\n`;
+    } else {
+      dockerfile += `COPY --from=builder ${workdir} ./\n\n`;
+    }
   } else {
     // Single-stage build
     dockerfile += `FROM node:${node}\n\n`;
@@ -56,14 +78,15 @@ export function generateDockerfile(
   // Expose port
   dockerfile += `EXPOSE ${port}\n\n`;
 
-  // Health check
+  // Health check (exec form: no shell parsing of the script)
   if (healthcheck) {
-    dockerfile += `HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\
-  CMD node -e "require('http').get('http://localhost:${port}${healthcheck}', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" || exit 1\n\n`;
+    const script = JSON.stringify(nodeHealthcheckScript(port, healthcheck));
+    dockerfile += `HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\\n`;
+    dockerfile += `  CMD ["node", "-e", ${script}]\n\n`;
   }
 
   // Command
-  dockerfile += `CMD ["npm", "start"]\n`;
+  dockerfile += `${dockerCmd(command)}\n`;
 
   return dockerfile;
 }

@@ -2,6 +2,9 @@
 // DEEP MERGE UTILITY
 // =====================================================
 
+/** Keys that are never copied, so merged input cannot replace prototypes */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * Deep merge objects
  * - Primitives: right side wins
@@ -13,14 +16,14 @@
  * // => { a: { b: 1, c: 2 } }
  */
 export function deepMerge<T>(...objects: Partial<T>[]): T {
-  const result: any = {};
+  const result: Record<string, unknown> = {};
 
   for (const obj of objects) {
     if (obj === null || typeof obj !== 'object') continue;
 
     for (const [key, value] of Object.entries(obj)) {
-      // Skip undefined values
-      if (value === undefined) continue;
+      // Skip undefined values and keys that would rewrite prototypes
+      if (value === undefined || UNSAFE_KEYS.has(key)) continue;
 
       // If both sides are objects (and not arrays), merge recursively
       if (
@@ -31,7 +34,7 @@ export function deepMerge<T>(...objects: Partial<T>[]): T {
         typeof result[key] === 'object' &&
         !Array.isArray(result[key])
       ) {
-        result[key] = deepMerge(result[key], value);
+        result[key] = deepMerge(result[key] as Partial<T>, value as Partial<T>);
       } else {
         // Otherwise, right side wins
         result[key] = value;

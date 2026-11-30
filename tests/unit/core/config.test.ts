@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   normalizeAppConfig,
   normalizeOutputConfig,
@@ -158,8 +158,8 @@ describe('Core config', () => {
         },
       };
       const result = normalizeConfig(input);
-      expect(result.output.dir).toBe('./dist');
-      expect(result.output.files).toBeDefined();
+      expect(result.output?.dir).toBe('./dist');
+      expect(result.output?.files).toBeDefined();
     });
 
     it('preserves plugins', () => {

@@ -13,7 +13,7 @@ describe('Makefile generator', () => {
         node: '18',
         command: 'npm start',
         env: [],
-      },
+      } as unknown as ResolvedConfig['app'],
       services: {
         postgres: {
           name: 'postgres',
@@ -63,7 +63,7 @@ describe('Makefile generator', () => {
     it('includes build target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('build:');
-      expect(result).toContain('docker-compose build');
+      expect(result).toContain('docker compose build');
     });
 
     it('includes up target with app port', () => {
@@ -75,7 +75,7 @@ describe('Makefile generator', () => {
     it('includes down target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('down:');
-      expect(result).toContain('docker-compose down');
+      expect(result).toContain('docker compose down');
     });
 
     it('includes restart target', () => {
@@ -87,34 +87,36 @@ describe('Makefile generator', () => {
     it('includes logs target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('logs:');
-      expect(result).toContain('docker-compose logs -f');
+      expect(result).toContain('docker compose logs -f');
     });
 
     it('includes service-specific log targets when services exist', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('logs-postgres:');
       expect(result).toContain('logs-redis:');
-      expect(result).toContain('docker-compose logs -f postgres');
-      expect(result).toContain('docker-compose logs -f redis');
+      expect(result).toContain('docker compose logs -f postgres');
+      expect(result).toContain('docker compose logs -f redis');
     });
 
     it('includes clean target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('clean:');
-      expect(result).toContain('docker-compose down -v');
-      expect(result).toContain('docker system prune -f');
+      expect(result).toContain('docker compose down -v');
+      expect(result).toContain('docker compose down -v --remove-orphans');
+      // must not prune unrelated containers, images and networks on the machine
+      expect(result).not.toContain('docker system prune');
     });
 
     it('includes shell target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('shell:');
-      expect(result).toContain('docker-compose exec app sh');
+      expect(result).toContain('docker compose exec app sh');
     });
 
     it('includes install target', () => {
       const result = generateMakefile(mockConfig);
       expect(result).toContain('install:');
-      expect(result).toContain('docker-compose exec app npm install');
+      expect(result).toContain('docker compose exec app npm install');
     });
 
     it('handles config with no services', () => {

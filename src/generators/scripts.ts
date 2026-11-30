@@ -14,7 +14,7 @@ export function generateBuildScript(_config: ResolvedConfig): string {
 set -e
 
 echo "Building Docker image..."
-docker-compose build
+docker compose build
 
 echo "Build complete!"
 `;
@@ -31,7 +31,7 @@ export function generateUpScript(config: ResolvedConfig): string {
 set -e
 
 echo "Starting services..."
-docker-compose up -d ${services.join(' ')}
+docker compose up -d ${services.join(' ')}
 
 echo "Services started!"
 echo ""
@@ -49,7 +49,7 @@ export function generateDownScript(_config: ResolvedConfig): string {
 set -e
 
 echo "Stopping services..."
-docker-compose down
+docker compose down
 
 echo "Services stopped!"
 `;
@@ -65,9 +65,9 @@ export function generateLogsScript(_config: ResolvedConfig): string {
 set -e
 
 if [ -n "$1" ]; then
-  docker-compose logs -f "$1"
+  docker compose logs -f "$1"
 else
-  docker-compose logs -f
+  docker compose logs -f
 fi
 `;
 }

@@ -19,7 +19,7 @@ describe('Scripts generator', () => {
         node: '18',
         command: 'npm start',
         env: [],
-      },
+      } as unknown as ResolvedConfig['app'],
       services: {
         postgres: {
           name: 'postgres',
@@ -53,7 +53,7 @@ describe('Scripts generator', () => {
     it('generates build script content', () => {
       const result = generateBuildScript(mockConfig);
       expect(result).toContain('#!/bin/bash');
-      expect(result).toContain('docker-compose build');
+      expect(result).toContain('docker compose build');
       expect(result).toContain('set -e');
     });
 
@@ -73,7 +73,7 @@ describe('Scripts generator', () => {
     it('generates up script with all services', () => {
       const result = generateUpScript(mockConfig);
       expect(result).toContain('#!/bin/bash');
-      expect(result).toContain('docker-compose up -d');
+      expect(result).toContain('docker compose up -d');
       expect(result).toContain('app');
       expect(result).toContain('postgres');
       expect(result).toContain('redis');
@@ -90,7 +90,7 @@ describe('Scripts generator', () => {
         services: {},
       };
       const result = generateUpScript(configWithoutServices);
-      expect(result).toContain('docker-compose up -d app');
+      expect(result).toContain('docker compose up -d app');
     });
   });
 
@@ -98,7 +98,7 @@ describe('Scripts generator', () => {
     it('generates down script content', () => {
       const result = generateDownScript(mockConfig);
       expect(result).toContain('#!/bin/bash');
-      expect(result).toContain('docker-compose down');
+      expect(result).toContain('docker compose down');
       expect(result).toContain('set -e');
     });
   });
@@ -107,7 +107,7 @@ describe('Scripts generator', () => {
     it('generates logs script with conditional argument', () => {
       const result = generateLogsScript(mockConfig);
       expect(result).toContain('#!/bin/bash');
-      expect(result).toContain('docker-compose logs -f');
+      expect(result).toContain('docker compose logs -f');
       expect(result).toContain('$1');
     });
 

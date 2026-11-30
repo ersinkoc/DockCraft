@@ -15,10 +15,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment
+# Environment (secrets must never be copied into the image)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Git
 .git/

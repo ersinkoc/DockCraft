@@ -7,32 +7,45 @@ import type { PortResolveOptions } from '../types.js';
 
 /**
  * Check if a port is available on localhost
- * Returns true if port is available, false if in use
+ * Returns true if port is available, false if in use.
+ * Rejects with a RangeError for values that are not ports (1-65535).
  */
 export async function isPortAvailable(port: number): Promise<boolean> {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new RangeError(`Invalid port: ${String(port)}. Must be an integer between 1 and 65535.`);
+  }
+
   return new Promise((resolve) => {
     const server = createServer();
+    let settled = false;
+
+    const finish = (available: boolean): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(available);
+    };
+
+    // Give up after 1 second; unref so a pending check never keeps the
+    // process alive on its own.
+    const timer = setTimeout(() => {
+      server.close();
+      finish(false);
+    }, 1000);
+    timer.unref();
 
     server.once('error', () => {
-      // Port is in use
-      resolve(false);
+      // Port is in use (or not bindable)
+      finish(false);
     });
 
     server.once('listening', () => {
       // Port is available
-      server.close(() => {
-        resolve(true);
-      });
+      server.close(() => finish(true));
     });
 
     // Try to bind to localhost only
     server.listen(port, '127.0.0.1');
-
-    // Timeout after 1 second
-    setTimeout(() => {
-      server.close();
-      resolve(false);
-    }, 1000);
   });
 }
 
@@ -111,12 +124,13 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
       // Fall through to auto if no range specified
 
     case 'auto':
-    default:
+    default: {
       // Find next available starting from preferred
       const port = await findNextAvailablePort(preferred);
       if (port !== undefined) {
         return port;
       }
       throw new Error(`No available port found starting from ${preferred}`);
+    }
   }
 }

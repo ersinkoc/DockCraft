@@ -43,7 +43,9 @@ describe('Dockerfile generator', () => {
       expect(result).toContain('COPY package*.json ./');
       expect(result).toContain('RUN npm ci && npm cache clean --force');
       expect(result).toContain('COPY . .');
-      expect(result).toContain('RUN npm run build 2>/dev/null || true');
+      // the configured build command runs and failures are not swallowed
+      expect(result).toContain('RUN npm run build\n');
+      expect(result).not.toContain('|| true');
       expect(result).toContain('# Production stage');
       expect(result).toContain('FROM node:18');
       expect(result).toContain('ENV NODE_ENV=production');
@@ -83,7 +85,7 @@ describe('Dockerfile generator', () => {
       const result = generateDockerfile(mockConfig, mockContext);
 
       expect(result).toContain('HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\');
-      expect(result).toContain("CMD node -e \"require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})\" || exit 1");
+      expect(result).toContain(`  CMD ["node", "-e", "require('http').get('http://localhost:3000/health'`);
     });
 
     it('does not include HEALTHCHECK when healthcheck is not configured', () => {

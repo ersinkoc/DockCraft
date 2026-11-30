@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   mergePreset,
   resolveServiceConfig,
   resolveConfig,
 } from '../../../src/core/resolver.js';
-import type { DockcraftConfig, ServiceConfig } from '../../../src/types.js';
+import type { DockcraftConfig, ServiceConfig, ServiceConfigUnion } from '../../../src/types.js';
 
 describe('Resolver missing coverage', () => {
   const projectConfig: DockcraftConfig = {
@@ -29,7 +29,7 @@ describe('Resolver missing coverage', () => {
 
   describe('resolveServiceConfig', () => {
     it('resolves postgres service with config', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 5432,
         version: '15',
         database: 'mydb',
@@ -45,15 +45,15 @@ describe('Resolver missing coverage', () => {
     });
 
     it('resolves postgres service with defaults', async () => {
-      const config: ServiceConfig = {};
+      const config: ServiceConfigUnion = {};
       const result = await resolveServiceConfig('postgres', config, 'testapp');
       // Default from postgresService definition is 'myapp', not the project name
       // because definition.env has POSTGRES_DB set
-      expect(result.env.POSTGRES_DB).toBe('myapp');
+      expect(result.env.POSTGRES_DB).toBe('testapp'); // documented default: project name
     });
 
     it('resolves mysql service with config', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 3306,
         version: '8',
         database: 'mydb',
@@ -71,14 +71,14 @@ describe('Resolver missing coverage', () => {
     });
 
     it('resolves mysql service with defaults', async () => {
-      const config: ServiceConfig = {};
+      const config: ServiceConfigUnion = {};
       const result = await resolveServiceConfig('mysql', config, 'testapp');
       // Default from mysqlService definition is 'myapp'
-      expect(result.env.MYSQL_DATABASE).toBe('myapp');
+      expect(result.env.MYSQL_DATABASE).toBe('testapp');
     });
 
     it('resolves mongo service with config', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 27017,
         version: '7',
         database: 'mydb',
@@ -94,14 +94,14 @@ describe('Resolver missing coverage', () => {
     });
 
     it('resolves mongo service with defaults', async () => {
-      const config: ServiceConfig = {};
+      const config: ServiceConfigUnion = {};
       const result = await resolveServiceConfig('mongo', config, 'testapp');
       // Default from mongoService definition is 'myapp'
-      expect(result.env.MONGO_INITDB_DATABASE).toBe('myapp');
+      expect(result.env.MONGO_INITDB_DATABASE).toBe('testapp');
     });
 
     it('resolves redis service with password', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 6379,
         version: '7',
         password: 'redispass',
@@ -113,12 +113,12 @@ describe('Resolver missing coverage', () => {
     });
 
     it('throws error for unknown service', async () => {
-      const config: ServiceConfig = {};
-      await expect(resolveServiceConfig('unknown', config, 'testapp')).rejects.toThrow('Unknown service: unknown');
+      const config: ServiceConfigUnion = {};
+      await expect(resolveServiceConfig('unknown', config, 'testapp')).rejects.toThrow("Service 'unknown' not found");
     });
 
     it('resolves service with auto port', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 'auto',
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
@@ -127,24 +127,27 @@ describe('Resolver missing coverage', () => {
     });
 
     it('resolves service with port range', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: { start: 5400, end: 5410 },
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
-      expect(result.port).toBeGreaterThanOrEqual(5400);
-      expect(result.port).toBeLessThanOrEqual(5410);
+      // postgres keeps listening on 5432 inside the container; the range picks the host port
+      expect(result.port).toBe(5432);
+      expect(result.hostPort).toBeGreaterThanOrEqual(5400);
+      expect(result.hostPort).toBeLessThanOrEqual(5410);
     });
 
     it('resolves service with partial port range (no end)', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: { start: 5400 },
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
-      expect(result.port).toBeGreaterThanOrEqual(5400);
+      expect(result.port).toBe(5432);
+      expect(result.hostPort).toBeGreaterThanOrEqual(5400);
     });
 
     it('merges custom env vars with defaults', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         env: { CUSTOM_VAR: 'custom' },
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
@@ -153,7 +156,7 @@ describe('Resolver missing coverage', () => {
     });
 
     it('merges custom volumes with defaults', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         volumes: ['./custom:/custom'],
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
@@ -161,7 +164,7 @@ describe('Resolver missing coverage', () => {
     });
 
     it('includes custom command', async () => {
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         command: 'custom command',
       };
       const result = await resolveServiceConfig('postgres', config, 'testapp');
@@ -250,13 +253,14 @@ describe('Resolver missing coverage', () => {
       expect(result.volumes).toEqual([]);
     });
 
-    it('resolves custom service with image containing port in name', async () => {
+    it('does not treat a numeric image tag as the port', async () => {
+      // 1.0.0 published `redis:7` as port 7 ("7:7")
       const config: ServiceConfig & { image: string } = {
-        image: 'myapp:8080',
+        image: 'redis:7',
       };
-      const result = await resolveServiceConfig('myapp', config, 'testapp');
-      expect(result.image).toBe('myapp:8080');
-      expect(result.port).toBe(8080);
+      const result = await resolveServiceConfig('cache', config, 'testapp');
+      expect(result.image).toBe('redis:7');
+      expect(result.port).toBe(80);
     });
 
     it('resolves custom service with auto port', async () => {
@@ -265,9 +269,8 @@ describe('Resolver missing coverage', () => {
         port: 'auto',
       };
       const result = await resolveServiceConfig('web', config, 'testapp');
-      expect(result.port).toBeGreaterThan(0);
-      expect(result.hostPort).toBeDefined();
-      expect(result.port).toBe(result.hostPort);
+      expect(result.port).toBe(80);
+      expect(result.hostPort).toBeGreaterThanOrEqual(80);
     });
 
     it('resolves custom service with port range', async () => {
@@ -276,8 +279,9 @@ describe('Resolver missing coverage', () => {
         port: { start: 8000, end: 8010 },
       };
       const result = await resolveServiceConfig('web', config, 'testapp');
-      expect(result.port).toBeGreaterThanOrEqual(8000);
-      expect(result.port).toBeLessThanOrEqual(8010);
+      expect(result.port).toBe(8000);
+      expect(result.hostPort).toBeGreaterThanOrEqual(8000);
+      expect(result.hostPort).toBeLessThanOrEqual(8010);
     });
 
     it('resolves custom service with custom env', async () => {
@@ -307,7 +311,13 @@ describe('Resolver missing coverage', () => {
       };
       const result = await resolveServiceConfig('web', config, 'testapp');
       expect(result.command).toBe('nginx -g daemon off;');
-      expect(result.healthcheck).toBe('nginx -g daemon off;');
+      // 1.0.0 reused the command as the health check, starting a second nginx
+      expect(result.healthcheck).toBeUndefined();
+    });
+
+    it('uses the custom healthcheck option', async () => {
+      const result = await resolveServiceConfig('web', { image: 'nginx:latest', healthcheck: 'wget -qO- localhost' }, 'testapp');
+      expect(result.healthcheck).toBe('wget -qO- localhost');
     });
 
     it('resolves custom service default port when no port specified', async () => {
@@ -375,7 +385,7 @@ describe('Resolver missing coverage', () => {
   describe('resolveServiceConfig - non-function image (line 91)', () => {
     it('resolves service with string image definition', async () => {
       // For built-in services like redis, the image is a string
-      const config: ServiceConfig = {
+      const config: ServiceConfigUnion = {
         port: 6379,
       };
       const result = await resolveServiceConfig('redis', config, 'testapp');

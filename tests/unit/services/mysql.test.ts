@@ -9,7 +9,7 @@ describe('MySQL service', () => {
     });
 
     it('has correct image function', () => {
-      const image = mysqlService.image('8');
+      const image = (mysqlService.image as (version: string) => string)('8');
       expect(image).toBe('mysql:8');
     });
 
