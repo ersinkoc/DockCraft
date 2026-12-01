@@ -6,6 +6,7 @@ import type { ResolvedConfig, ResolvedServiceConfig, GeneratorContext } from '..
 import { toYaml } from '../utils/yaml.js';
 import { namedVolume } from '../utils/validation.js';
 import { nodeHealthcheckScript } from './healthcheck.js';
+import { outputSubdir, pathToRoot } from './paths.js';
 
 /**
  * Escape a literal value for Docker Compose: `$` starts variable
@@ -18,6 +19,21 @@ export function composeLiteral(value: string): string {
 }
 
 /**
+ * Build section of the app service. Compose resolves `build` relative to the
+ * compose file, so when the files are written to a subdirectory of the
+ * project (`output.dir: './docker'`) the context points back to the project
+ * root (where package.json is) and `dockerfile` (relative to the context) to
+ * the generated Dockerfile.
+ */
+export function composeBuild(outputDir: string | undefined): string | { context: string; dockerfile: string } {
+  const subdir = outputSubdir(outputDir);
+  if (subdir === undefined) {
+    return '.';
+  }
+  return { context: pathToRoot(subdir), dockerfile: `${subdir}/Dockerfile` };
+}
+
+/**
  * Generate docker-compose.yml content
  */
 export function generateCompose(
@@ -27,7 +43,7 @@ export function generateCompose(
   const { app, services } = config;
 
   const appService: Record<string, unknown> = {
-    build: '.',
+    build: composeBuild(config.output.dir),
     ports: [`${app.port}:${app.port}`],
     environment: generateAppEnvironment(config),
     depends_on: Object.keys(services),
@@ -50,13 +66,34 @@ export function generateCompose(
     composeServices[serviceName] = generateServiceConfig(serviceConfig);
   }
 
+  // No top-level `version`: Compose v2 ignores it and warns that it is obsolete.
   const compose: Record<string, unknown> = {
-    version: '3.9',
     services: composeServices,
     volumes: generateVolumeDefinitions(config),
   };
 
   return `${toYaml(compose)}\n`;
+}
+
+/**
+ * Name of the app environment variable holding a service's connection
+ * string: `<SERVICE>_URL` (`POSTGRES_URL`, `REDIS_URL`, `MY_QUEUE_URL`, ...).
+ */
+export function connectionStringVar(serviceName: string): string {
+  return `${serviceName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_URL`;
+}
+
+/**
+ * `DATABASE_URL` is an alias of `POSTGRES_URL` (both the app container and
+ * .env.example get it), unless another service already uses that name.
+ */
+export function hasDatabaseUrlAlias(config: ResolvedConfig): boolean {
+  return (
+    config.services.postgres !== undefined &&
+    !Object.entries(config.services).some(
+      ([name, service]) => Boolean(service.connectionString) && connectionStringVar(name) === 'DATABASE_URL'
+    )
+  );
 }
 
 /**
@@ -71,14 +108,16 @@ function generateAppEnvironment(config: ResolvedConfig): string[] {
   // Add connection strings
   for (const [serviceName, serviceConfig] of Object.entries(config.services)) {
     if (serviceConfig.connectionString) {
-      const key = `${serviceName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_URL`;
-      add(key, serviceConfig.connectionString);
+      add(connectionStringVar(serviceName), serviceConfig.connectionString);
     }
   }
 
   // Add service-specific env vars
   if (config.services.postgres) {
     const pg = config.services.postgres;
+    if (pg.connectionString && hasDatabaseUrlAlias(config)) {
+      add('DATABASE_URL', pg.connectionString);
+    }
     add('POSTGRES_HOST', pg.name);
     add('POSTGRES_PORT', pg.port);
     add('POSTGRES_USER', pg.env.POSTGRES_USER || 'postgres');

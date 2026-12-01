@@ -40,7 +40,6 @@ FROM node:20-alpine AS builder
 
 File: docker-compose.yml
 ──────────────────────────────────────────────────
-version: "3.9"
 services:
 ...`;
 
@@ -79,12 +78,16 @@ dockcraft generate --output ./docker
 # Creates:
 # ./docker/Dockerfile
 # ./docker/docker-compose.yml
-# ./docker/.dockerignore
+# ./docker/Dockerfile.dockerignore
 # ./docker/.env.example
 
-# Note: the compose file uses "build: .", which Compose resolves relative
-# to the compose file. Run it from the project root with
-# docker compose -f docker/docker-compose.yml --project-directory . up -d`;
+# The compose file builds from the project root:
+#   build:
+#     context: ..
+#     dockerfile: docker/Dockerfile
+# Docker only reads .dockerignore from the context root, so the ignore file is
+# the Dockerfile-specific docker/Dockerfile.dockerignore (read by BuildKit).
+docker compose -f docker/docker-compose.yml up -d`;
 
 export function Generate() {
   return (

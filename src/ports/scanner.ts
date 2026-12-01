@@ -4,6 +4,7 @@
 
 import { createServer } from 'net';
 import type { PortResolveOptions } from '../types.js';
+import { NoPortAvailableError, PortConflictError } from '../types.js';
 
 /**
  * Check if a port is available on localhost
@@ -109,7 +110,7 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
       if (await isPortAvailable(preferred)) {
         return preferred;
       }
-      throw new Error(`Port ${preferred} is already in use`);
+      throw new PortConflictError(preferred);
 
     case 'range':
       // Find available in range
@@ -119,7 +120,7 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
         if (port !== undefined) {
           return port;
         }
-        throw new Error(`No available port in range ${start}-${end}`);
+        throw new NoPortAvailableError([start, end]);
       }
       // Fall through to auto if no range specified
 
@@ -130,7 +131,7 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
       if (port !== undefined) {
         return port;
       }
-      throw new Error(`No available port found starting from ${preferred}`);
+      throw new NoPortAvailableError([preferred, 65535]);
     }
   }
 }

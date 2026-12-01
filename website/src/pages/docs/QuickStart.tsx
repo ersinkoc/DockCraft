@@ -61,12 +61,11 @@ EXPOSE 3000
 
 CMD ["npm", "start"]`;
 
-const composeOutput = `version: "3.9"
-services:
+const composeOutput = `services:
   app:
     build: .
     ports: ["3000:3000"]
-    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
+    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", "DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
     depends_on: [postgres, redis]
   postgres:
     image: "postgres:16-alpine"
@@ -183,7 +182,7 @@ export function QuickStart() {
       <h3>Dockerfile</h3>
 
       <p>
-        A multi-stage Dockerfile. This is the actual 1.1.0 output for a config with <code>app: {'{'} port: 3000, node: '20-alpine' {'}'}</code> and PostgreSQL 16 + Redis <code>7-alpine</code>:
+        A multi-stage Dockerfile. This is the actual 1.1.1 output for a config with <code>app: {'{'} port: 3000, node: '20-alpine' {'}'}</code> and PostgreSQL 16 + Redis <code>7-alpine</code>:
       </p>
 
       <CodeBlock code={dockerfileOutput} language="dockerfile" filename="Dockerfile" />
@@ -243,7 +242,7 @@ export function QuickStart() {
             <h4 className="font-semibold text-[var(--color-text-primary)]">Connection Strings</h4>
           </div>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Auto-generated POSTGRES_URL, REDIS_URL and other connection strings, also listed in <code>.env.example</code>.
+            Auto-generated POSTGRES_URL (also as DATABASE_URL), REDIS_URL and other connection strings, also listed in <code>.env.example</code>.
           </p>
         </div>
 

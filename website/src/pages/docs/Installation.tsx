@@ -216,7 +216,7 @@ export function Installation() {
       <CodeBlock
         code={`# Check version
 dockcraft --version
-# @oxog/dockcraft v1.1.0
+# @oxog/dockcraft v1.1.1
 
 # Show help
 dockcraft --help`}

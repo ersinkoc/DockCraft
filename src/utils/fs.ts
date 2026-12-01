@@ -4,6 +4,7 @@
 
 import { promises as fs } from 'fs';
 import { join, dirname, basename, extname, relative } from 'path';
+import { FileWriteError } from '../types.js';
 
 /**
  * Ensure a directory exists, create if missing
@@ -20,13 +21,22 @@ export async function ensureDir(path: string): Promise<void> {
 }
 
 /**
- * Write a file atomically (write to temp, then rename)
+ * Write a file atomically (write to temp, then rename).
+ * Rejects with a FileWriteError (its `cause` is the file system error).
  */
 export async function writeFile(
   filePath: string,
   content: string,
   mode?: number
 ): Promise<void> {
+  try {
+    await writeFileAtomic(filePath, content, mode);
+  } catch (error) {
+    throw new FileWriteError(filePath, 'FILE_WRITE_ERROR', error);
+  }
+}
+
+async function writeFileAtomic(filePath: string, content: string, mode: number | undefined): Promise<void> {
   const dir = dirname(filePath);
   await ensureDir(dir);
 

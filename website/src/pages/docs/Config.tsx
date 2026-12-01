@@ -124,14 +124,16 @@ const servicesConfigExample = `services: {
 }`;
 
 const outputConfigExample = `output: {
-  // Output directory
-  dir: './',  // default: './'
+  // Output directory (default: './'). For a subdirectory such as './docker'
+  // the compose file builds from the project root (context: ..) and the
+  // ignore file is written as docker/Dockerfile.dockerignore
+  dir: './',
 
   // Files to generate (default: dockerfile, compose, dockerignore, env)
   files: [
     'dockerfile',    // Dockerfile
     'compose',       // docker-compose.yml
-    'dockerignore',  // .dockerignore
+    'dockerignore',  // .dockerignore (Dockerfile.dockerignore in a subdirectory)
     'env',           // .env.example
     'scripts',       // Helper scripts (opt-in)
     'makefile',      // Makefile (opt-in)
@@ -172,6 +174,7 @@ app: {
 //
 // # PostgreSQL
 // DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api
+// POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api
 // POSTGRES_HOST=postgres
 // ...
 //

@@ -79,7 +79,7 @@ OPTIONS:
   --services <list>   Comma-separated service list
   --output <dir>      Directory to write dockcraft.config.mts to
   --force             Overwrite an existing config file
-  -y, --yes           Skip prompts, use defaults
+  -y, --yes           Skip prompts, use defaults (required without a terminal)
 `);
       break;
     case 'generate':

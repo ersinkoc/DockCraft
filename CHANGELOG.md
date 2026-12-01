@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+
+- **`--output ./docker` / `output.dir` produced a compose file that could not
+  build.** It said `build: .`, which Compose resolves relative to the compose
+  file, so the build context was `./docker` (no `package.json`). When the
+  output directory is a subdirectory of the working directory, the app now builds
+  from the project root: `build: { context: .., dockerfile: docker/Dockerfile }`.
+  Docker only reads `.dockerignore` from the context root, so in that case the
+  ignore file is now written as `docker/Dockerfile.dockerignore` (the
+  Dockerfile-specific ignore file BuildKit reads) instead of `docker/.dockerignore`,
+  and it also keeps the generated files and `docker/.env*` out of the image.
+  `dockcraft generate` prints the matching `docker compose -f docker/docker-compose.yml up -d`.
+  Output to the working directory (the default) or to a directory outside it is
+  unchanged (`build: .`, `.dockerignore`).
+- docker-compose.yml no longer contains `version: "3.9"`, which Docker Compose v2
+  reports as obsolete on every command.
+- The app container got `POSTGRES_URL` while `.env.example` documented the same
+  value as `DATABASE_URL`. Both files now contain both names (`DATABASE_URL` is an
+  alias of `POSTGRES_URL`; nothing was renamed, so existing apps keep working).
+  `.env.example` also lists `<SERVICE>_URL` for plugin services, which the app
+  container already received. MySQL, MongoDB and Redis variables already matched.
+- `PortConflictError`, `NoPortAvailableError` and `FileWriteError` were exported
+  but never thrown. `resolvePort` now rejects with `PortConflictError` (port of a
+  `'fixed'` strategy in use) and `NoPortAvailableError` (no free port in the range or
+  above the preferred port; the `'auto'` message is now
+  `No available port in range <port>-65535`), and failed file writes in
+  `dockcraft()` and `dockcraft init` reject with `FileWriteError`, whose message
+  includes the file system error and whose `cause` is that error. They still are
+  `instanceof Error` (and `DockcraftError`).
+- `dockcraft init` without a terminal (CI, piped or closed stdin) and without
+  `-y` stopped at the first prompt and exited with code 0 without writing a
+  config. It now exits with code 1 and says to pass `-y`/`--yes` (or to run it in
+  a terminal); it still runs when every needed value is given as an option.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed
@@ -179,5 +215,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.1.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.0.0

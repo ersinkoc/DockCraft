@@ -53,7 +53,7 @@ const resultExample = `// DockcraftResult structure
   // Map of file name -> content
   files: Map {
     'Dockerfile' => '# Builder stage\\nFROM node:20-alpine AS builder\\n...',
-    'docker-compose.yml' => 'version: "3.9"\\nservices:\\n...',
+    'docker-compose.yml' => 'services:\\n  app:\\n...',
     '.dockerignore' => '...',
     '.env.example' => '...',
   },
@@ -118,7 +118,7 @@ try {
   } else if (error instanceof DockcraftError) {
     console.error(\`\${error.code}: \${error.message}\`);
   } else {
-    throw error; // e.g. no free port for 'auto', file system errors
+    throw error; // e.g. an error thrown by a plugin's generate()
   }
 }`;
 
@@ -252,8 +252,12 @@ export function DockcraftFn() {
             <td>Invalid plugin output (unsafe path, or it would replace a generated file)</td>
           </tr>
           <tr>
-            <td><code>Error</code></td>
-            <td>No free port for <code>'auto'</code> / a range, or a file system error</td>
+            <td><code>NoPortAvailableError</code></td>
+            <td>No free host port for <code>'auto'</code> or a port range</td>
+          </tr>
+          <tr>
+            <td><code>FileWriteError</code></td>
+            <td>A file could not be written; <code>cause</code> is the file system error</td>
           </tr>
         </tbody>
       </table>

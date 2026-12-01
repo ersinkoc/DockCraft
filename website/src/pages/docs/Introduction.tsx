@@ -60,7 +60,7 @@ export function Introduction() {
 
       <div className="my-8 p-4 bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 rounded-xl">
         <div className="flex items-start gap-3">
-          <Badge variant="docker">v1.1.0</Badge>
+          <Badge variant="docker">v1.1.1</Badge>
           <div>
             <p className="text-[var(--color-text-primary)] font-medium">
               Tested

@@ -126,12 +126,11 @@ EXPOSE 3000
 
 CMD ["npm", "start"]`;
 
-const composeOutput = `version: "3.9"
-services:
+const composeOutput = `services:
   app:
     build: .
     ports: ["3000:3000"]
-    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
+    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", "DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
     depends_on: [postgres, redis]
   postgres:
     image: "postgres:16-alpine"
@@ -202,7 +201,7 @@ export function Home() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-8 animate-fadeInDown">
               <Sparkles size={14} className="text-[var(--color-warning-light)]" />
               <span className="text-sm text-[var(--color-text-secondary)]">
-                @oxog/dockcraft v1.1.0
+                @oxog/dockcraft v1.1.1
               </span>
               <Badge variant="docker">New</Badge>
             </div>

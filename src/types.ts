@@ -482,9 +482,15 @@ export class NoPortAvailableError extends DockcraftError {
  * File write error
  */
 export class FileWriteError extends DockcraftError {
-  constructor(path: string, code = 'FILE_WRITE_ERROR') {
-    super(`Failed to write file: ${path}`, code);
+  /** The underlying file system error, when there is one */
+  declare cause?: unknown;
+
+  constructor(path: string, code = 'FILE_WRITE_ERROR', cause?: unknown) {
+    super(`Failed to write file: ${path}${cause instanceof Error ? ` (${cause.message})` : ''}`, code);
     this.name = 'FileWriteError';
+    if (cause !== undefined) {
+      this.cause = cause;
+    }
   }
 }
 

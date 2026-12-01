@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -159,7 +159,16 @@ describe('writeFile', () => {
 });
 
 describe('init interactive prompts', () => {
+  // Prompts are only shown when stdin is a terminal (init fails otherwise)
+  let isTTY: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    isTTY = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true, writable: true });
+  });
+
   afterEach(() => {
+    if (isTTY) Object.defineProperty(process.stdin, 'isTTY', isTTY);
+    else delete (process.stdin as { isTTY?: boolean }).isTTY;
     vi.doUnmock('../../src/cli/prompts.js');
     vi.resetModules();
   });

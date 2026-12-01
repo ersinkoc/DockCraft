@@ -206,7 +206,7 @@ try {
   } else if (error instanceof DockcraftError) {
     console.error(error.code, error.message);
   } else {
-    throw error; // e.g. no free port for 'auto', file system errors
+    throw error; // e.g. an error thrown by a plugin's generate()
   }
 }`}
         language="typescript"

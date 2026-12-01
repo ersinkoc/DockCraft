@@ -20,7 +20,7 @@ OPTIONS:
   --services <list>   Comma-separated service list
   --output <dir>      Directory to write dockcraft.config.mts to
   --force             Overwrite an existing config file
-  -y, --yes           Skip prompts, use defaults`;
+  -y, --yes           Skip prompts, use defaults (required without a terminal)`;
 
 const wizardExample = `$ dockcraft init
 Dockcraft Init
@@ -57,7 +57,11 @@ dockcraft init \\
   --services postgres,redis \\
   --yes
 
-# --yes answers every remaining prompt with its default`;
+# --yes answers every remaining prompt with its default.
+# Without a terminal (CI, piped stdin) and without --yes, init cannot prompt:
+$ dockcraft init < /dev/null
+✗ Cannot ask "Project name": stdin is not a terminal. Run "dockcraft init" in a terminal, or pass -y/--yes to use the defaults (and --name, --port, --preset, --services, --output to set values).
+# (exit code 1, nothing written)`;
 
 const outputExample = `$ dockcraft init --preset express-postgres --name my-api --yes
 Dockcraft Init
@@ -128,7 +132,7 @@ export function Init() {
           <tr>
             <td><code>--yes, -y</code></td>
             <td>boolean</td>
-            <td>Skip prompts, use defaults</td>
+            <td>Skip prompts, use defaults (required when stdin is not a terminal, unless every value is given)</td>
           </tr>
           <tr>
             <td><code>--output &lt;dir&gt;</code></td>

@@ -3,6 +3,9 @@
 // =====================================================
 
 import type { ResolvedConfig } from '../types.js';
+import { connectionStringVar, hasDatabaseUrlAlias } from './compose.js';
+
+const BUILT_IN_SERVICES = new Set(['postgres', 'mysql', 'mongo', 'redis']);
 
 /**
  * Format a value for a dotenv / Compose `.env` file.
@@ -47,7 +50,10 @@ PORT=${config.app.port}
   if (config.services.postgres) {
     const pg = config.services.postgres;
     content += `\n# PostgreSQL\n`;
-    content += `DATABASE_URL=${envValue(String(pg.connectionString || ''))}\n`;
+    if (hasDatabaseUrlAlias(config)) {
+      content += `DATABASE_URL=${envValue(String(pg.connectionString || ''))}\n`;
+    }
+    content += `POSTGRES_URL=${envValue(String(pg.connectionString || ''))}\n`;
     content += `POSTGRES_HOST=${envValue(String(pg.name))}\n`;
     content += `POSTGRES_PORT=${envValue(String(pg.port))}\n`;
     content += `POSTGRES_USER=${envValue(String(pg.env.POSTGRES_USER || 'postgres'))}\n`;
@@ -85,6 +91,14 @@ PORT=${config.app.port}
     content += `REDIS_PORT=${envValue(String(redis.port))}\n`;
     if (redis.env.REDIS_PASSWORD) {
       content += `REDIS_PASSWORD=${envValue(String(redis.env.REDIS_PASSWORD))}\n`;
+    }
+  }
+
+  // Plugin services with a connection string (the app container gets them too)
+  for (const [serviceName, service] of Object.entries(config.services)) {
+    if (!BUILT_IN_SERVICES.has(serviceName) && service.connectionString) {
+      content += `\n# ${serviceName}\n`;
+      content += `${connectionStringVar(serviceName)}=${envValue(service.connectionString)}\n`;
     }
   }
 

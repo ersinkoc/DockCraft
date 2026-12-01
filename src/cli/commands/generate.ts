@@ -7,6 +7,7 @@ import { getOption, getBooleanFlag } from '../parser.js';
 import { success, info, title, subtitle, list } from '../output.js';
 import { dockcraft } from '../../core/dockcraft.js';
 import { DEFAULT_CONFIG_FILES, findConfigFile, loadConfig } from '../../core/config.js';
+import { outputSubdir } from '../../generators/paths.js';
 
 /**
  * Execute generate command. Errors are thrown to the CLI entry point,
@@ -61,5 +62,7 @@ export async function generate(args: ParsedArgs): Promise<void> {
     info(`Skipped ${skipped} existing file(s); use --force to overwrite them.`);
   }
   console.log('');
-  success('Done! Run "docker compose up -d" to start services');
+  const subdir = outputSubdir(result.config.output.dir);
+  const composeFile = subdir === undefined ? '' : ` -f ${subdir}/docker-compose.yml`;
+  success(`Done! Run "docker compose${composeFile} up -d" to start services`);
 }

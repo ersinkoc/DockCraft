@@ -5,7 +5,7 @@
 import type { ResolvedConfig, GeneratorContext, OutputFile } from '../types.js';
 import { generateDockerfile } from './dockerfile.js';
 import { generateCompose } from './compose.js';
-import { generateDockerignore } from './dockerignore.js';
+import { generateDockerignore, dockerignoreFileName } from './dockerignore.js';
 import { generateEnvExample } from './env.js';
 import { generateScripts } from './scripts.js';
 import { generateMakefile } from './makefile.js';
@@ -47,7 +47,8 @@ export function generateAll(
     } else {
       const generator = GENERATORS[fileType];
       if (generator) {
-        result[generator.file] = generator.generate(config, context);
+        const file = fileType === 'dockerignore' ? dockerignoreFileName(config.output.dir) : generator.file;
+        result[file] = generator.generate(config, context);
       }
     }
   }

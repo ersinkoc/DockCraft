@@ -12,9 +12,9 @@ const postgresExample = `services: {
   },
 }
 
-// Passed to the app container:
+// Passed to the app container and listed in .env.example:
 // POSTGRES_URL=postgres://postgres:postgres@postgres:5432/myapp
-// (listed as DATABASE_URL in .env.example)`;
+// DATABASE_URL=postgres://postgres:postgres@postgres:5432/myapp (same value)`;
 
 const mysqlExample = `services: {
   mysql: {
@@ -97,13 +97,12 @@ const customServiceExample = `services: {
   },
 }`;
 
-const composedServiceOutput = `# Generated docker-compose.yml (1.1.0) for postgres + redis
-version: "3.9"
+const composedServiceOutput = `# Generated docker-compose.yml (1.1.1) for postgres + redis
 services:
   app:
     build: .
     ports: ["3000:3000"]
-    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
+    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", "DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
     depends_on: [postgres, redis]
   postgres:
     image: "postgres:16-alpine"
@@ -338,13 +337,15 @@ export function Services() {
       </p>
 
       <ul>
-        <li><code>DATABASE_URL</code> - PostgreSQL/MySQL connection string</li>
+        <li><code>POSTGRES_URL</code> (also as <code>DATABASE_URL</code>) - PostgreSQL connection string</li>
+        <li><code>MYSQL_URL</code> - MySQL connection string</li>
         <li><code>MONGO_URL</code> - MongoDB connection string</li>
         <li><code>REDIS_URL</code> - Redis connection string</li>
+        <li><code>&lt;SERVICE&gt;_URL</code> - plugin services with a <code>connectionString</code></li>
       </ul>
 
       <p>
-        These are also documented in the generated <code>.env.example</code> file.
+        The generated <code>.env.example</code> lists the same variables, so code that reads them works both in the container and with a local <code>.env</code>.
       </p>
 
       <h2>Next Steps</h2>

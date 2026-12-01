@@ -109,9 +109,13 @@ export function Playground() {
   const files = parsed ? result.files : null;
   const error = parsed ? result.error : 'Invalid JSON configuration';
 
+  // With output.dir set to a subdirectory the ignore file is Dockerfile.dockerignore
+  const fileName = (tab: OutputTab): string =>
+    tab === 'dockerignore' && files?.has('Dockerfile.dockerignore') ? 'Dockerfile.dockerignore' : outputFiles[tab];
+
   const getOutput = (): string => {
     if (!files) return '// Invalid configuration - see the message below the editor';
-    return files.get(outputFiles[activeTab]) ?? '';
+    return files.get(fileName(activeTab)) ?? '';
   };
 
   const handleCopy = async () => {
@@ -134,7 +138,7 @@ export function Playground() {
 
   const handleDownload = () => {
     const output = getOutput();
-    const filename = outputFiles[activeTab];
+    const filename = fileName(activeTab);
 
     const blob = new Blob([output], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -177,7 +181,7 @@ export function Playground() {
                 <Badge variant="docker">Interactive</Badge>
               </div>
               <p className="text-[var(--color-text-secondary)] max-w-xl">
-                Edit the configuration and see the files @oxog/dockcraft 1.1.0 generates, produced in your browser by the package's own generator (dry run). Download individual files or all at once.
+                Edit the configuration and see the files @oxog/dockcraft 1.1.1 generates, produced in your browser by the package's own generator (dry run). Download individual files or all at once.
               </p>
             </div>
             <div className="flex items-center gap-3">

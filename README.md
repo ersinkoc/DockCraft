@@ -98,6 +98,15 @@ dockcraft presets
 ```
 
 `init` refuses to overwrite an existing config unless `--force` is given.
+Without a terminal (CI, piped stdin) `init` cannot prompt: pass `-y` to use
+the defaults for every value not given as an option, otherwise it exits with
+code 1.
+
+`generate --output ./docker` (or `output.dir`) writes the files to a
+subdirectory; the compose file then builds from the project root
+(`build: { context: .., dockerfile: docker/Dockerfile }`) and the ignore file is
+written as `docker/Dockerfile.dockerignore`, which BuildKit reads for that
+Dockerfile. Run it with `docker compose -f docker/docker-compose.yml up -d`.
 Commands exit with code 1 on errors (invalid config, unknown command or
 preset, invalid ports). `dockcraft ports --json` prints JSON only.
 
@@ -168,6 +177,11 @@ const portInRange = await resolvePort({
   range: [3000, 3100],
 });
 ```
+
+`resolvePort` rejects with a `PortConflictError` when a `'fixed'` port is in
+use and with a `NoPortAvailableError` when no port is free; failed writes in
+`dockcraft()` reject with a `FileWriteError` (its `cause` is the file system
+error). All of them extend `DockcraftError` (and `Error`) and have a `code`.
 
 ### Connection Strings
 
@@ -389,7 +403,7 @@ Multi-stage build with:
 
 ### docker-compose.yml
 
-Complete setup with:
+Compose Specification file (no obsolete top-level `version`) with:
 - All services with dependencies
 - Port mappings
 - Environment variables
@@ -418,6 +432,11 @@ Environment template with:
 - Connection strings
 - Service configurations
 - Required variables
+
+It lists the same variables the app container gets: `POSTGRES_URL` (also as
+`DATABASE_URL`), `MYSQL_URL`, `MONGO_URL`, `REDIS_URL`, `<SERVICE>_URL` for
+plugin services, and the `*_HOST`, `*_PORT`, `*_USER`, `*_PASSWORD` and
+database variables of each service.
 
 ## License
 

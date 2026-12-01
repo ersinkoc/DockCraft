@@ -37,8 +37,8 @@ describe('Docker-compose generator', () => {
     it('generates basic compose file', () => {
       const result = generateCompose(mockConfig, mockContext);
 
-      expect(result).toContain('version: "3.9"');
-      expect(result).toContain('services:');
+      expect(result).not.toContain('version:');
+      expect(result.startsWith('services:')).toBe(true);
       expect(result).toContain('app:');
       expect(result).toContain('build: .');
       expect(result).toContain('["3000:3000"]');

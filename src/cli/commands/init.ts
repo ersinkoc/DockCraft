@@ -26,6 +26,17 @@ export function defaultProjectName(dir: string): string {
 }
 
 /**
+ * Error message for a prompt that cannot be shown because stdin is not a terminal
+ */
+export function noTerminalMessage(question: string): string {
+  return (
+    `Cannot ask "${question.replace(/:$/, '')}": stdin is not a terminal. ` +
+    'Run "dockcraft init" in a terminal, or pass -y/--yes to use the defaults ' +
+    '(and --name, --port, --preset, --services, --output to set values).'
+  );
+}
+
+/**
  * Execute init command
  */
 export async function init(args: ParsedArgs): Promise<void> {
@@ -33,8 +44,12 @@ export async function init(args: ParsedArgs): Promise<void> {
 
   const skipPrompts = getBooleanFlag(args, 'yes');
   const force = getBooleanFlag(args, 'force');
+  // Without a terminal a prompt can never be answered (stdin is closed or
+  // piped), so fail instead of stopping silently at the first question.
+  const interactive = <T>(question: string, ask: () => Promise<T>): Promise<T> =>
+    process.stdin.isTTY ? ask() : Promise.reject(new Error(noTerminalMessage(question)));
   const ask = (question: string, defaultValue: string): Promise<string> =>
-    skipPrompts ? Promise.resolve(defaultValue) : prompt(question, defaultValue);
+    skipPrompts ? Promise.resolve(defaultValue) : interactive(question, () => prompt(question, defaultValue));
 
   // Get options or prompt
   const name = getOption(args, 'name') || await ask('Project name', defaultProjectName(process.cwd()));
@@ -63,7 +78,7 @@ export async function init(args: ParsedArgs): Promise<void> {
   // Select preset
   let selectedPreset = preset;
   if (!selectedPreset && !skipPrompts) {
-    const usePreset = await confirm('Use a preset?');
+    const usePreset = await interactive('Use a preset?', () => confirm('Use a preset?'));
     if (usePreset) {
       selectedPreset = await select('Select preset:', presets);
     }
@@ -74,7 +89,9 @@ export async function init(args: ParsedArgs): Promise<void> {
   if (getOption(args, 'services')) {
     selectedServices = parseList(args, 'services');
   } else if (!skipPrompts && !selectedPreset) {
-    selectedServices = await multiselect('Select services:', [...INIT_SERVICES]);
+    selectedServices = await interactive('Select services:', () =>
+      multiselect('Select services:', [...INIT_SERVICES])
+    );
   }
   const unknown = selectedServices.filter((s) => !(INIT_SERVICES as readonly string[]).includes(s));
   if (unknown.length > 0) {
