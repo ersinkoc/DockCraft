@@ -112,38 +112,45 @@ const listPresetsExample = `import { listPresets, getPreset } from '@oxog/dockcr
 // List all available presets
 const presets = listPresets();
 console.log(presets);
-// ['express-postgres', 'express-postgres-redis', ...]
+// ['express-postgres', 'express-postgres-redis', ..., 'node-minimal'] (11 presets)
 
 // Get a specific preset configuration
 const config = getPreset('express-postgres-redis');
 console.log(config);
-// { app: { ... }, services: { postgres: {...}, redis: {...} } }`;
+// { description: '...', app: { port: 3000, node: '20-alpine', ... },
+//   services: { postgres: { version: '16' }, redis: { version: '7-alpine' } } }`;
 
-const expressPostgresPreset = `// express-postgres preset configuration
+const expressPostgresPreset = `// getPreset('express-postgres')
 {
+  description: 'Express application with PostgreSQL database',
   app: {
     port: 3000,
     node: '20-alpine',
+    workdir: '/app',
+    command: 'npm start',
+    buildCommand: 'npm run build',
+    multiStage: true,
+    healthcheck: '/health',
   },
   services: {
-    postgres: {
-      version: '16',
-    },
+    postgres: { version: '16' },
   },
 }`;
 
-const nestPostgresPreset = `// nest-postgres preset configuration
+const nestPostgresPreset = `// getPreset('nest-postgres')
 {
+  description: 'NestJS application with PostgreSQL database',
   app: {
     port: 3000,
     node: '20-alpine',
+    workdir: '/app',
+    command: 'npm run start:prod',
     buildCommand: 'npm run build',
-    command: 'node dist/main',
+    multiStage: true,
+    healthcheck: '/health',
   },
   services: {
-    postgres: {
-      version: '16',
-    },
+    postgres: { version: '16' },
   },
 }`;
 
@@ -229,7 +236,7 @@ export function Presets() {
       <h3>nest-postgres</h3>
 
       <p>
-        NestJS setup with PostgreSQL and proper build configuration:
+        NestJS setup with PostgreSQL; the app starts with <code>npm run start:prod</code>:
       </p>
 
       <CodeBlock code={nestPostgresPreset} language="typescript" />
@@ -284,7 +291,7 @@ export function Presets() {
       <ul>
         <li><a href="/docs/config">Configuration</a> - Learn all configuration options</li>
         <li><a href="/docs/services">Services</a> - Configure individual services</li>
-        <li><a href="/docs/plugins">Plugins</a> - Create custom presets</li>
+        <li><a href="/docs/plugins">Plugins</a> - Add custom services and output files</li>
       </ul>
     </DocsLayout>
   );

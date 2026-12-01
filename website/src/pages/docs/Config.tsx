@@ -54,27 +54,27 @@ export default defineConfig({
 
 const appConfigExample = `app: {
   // Port your app listens on
-  port: 3000,  // or 'auto' for automatic assignment
+  port: 3000,  // or 'auto' (first free port from 3000)
 
-  // Node.js Docker image version
+  // Node.js Docker image tag
   node: '20-alpine',  // default: '20-alpine'
 
-  // Working directory in container
+  // Working directory in container (absolute path)
   workdir: '/app',  // default: '/app'
 
-  // Start command
+  // Start command (Dockerfile CMD)
   command: 'npm start',  // default: 'npm start'
 
-  // Build command for multi-stage builds
+  // Build command in the builder stage ('' = no build step)
   buildCommand: 'npm run build',  // default: 'npm run build'
 
-  // Required environment variables (documented in .env.example)
+  // Required environment variables (.env.example + passed to the app container)
   env: ['JWT_SECRET', 'API_KEY', 'STRIPE_KEY'],
 
-  // Additional volume mappings
+  // Additional volume mappings (bind mounts or named volumes)
   volumes: ['./uploads:/app/uploads', './logs:/app/logs'],
 
-  // Health check endpoint
+  // Health check endpoint (2xx = healthy)
   healthcheck: '/health',  // or '/api/health'
 
   // Use multi-stage build
@@ -88,15 +88,15 @@ const servicesConfigExample = `services: {
     database: 'myapp',
     user: 'postgres',
     password: 'postgres',
-    port: 5432,
+    port: 5433,  // host port: publishes 5433:5432
   },
 
   // MySQL
   mysql: {
     version: '8',
     database: 'myapp',
-    user: 'root',
-    password: 'root',
+    user: 'app',  // a regular user; the image rejects MYSQL_USER=root
+    password: 'secret',
     rootPassword: 'root',
   },
 
@@ -112,7 +112,7 @@ const servicesConfigExample = `services: {
     password: 'optional-password',
   },
 
-  // Custom service
+  // Custom service (any service with an image)
   elasticsearch: {
     image: 'elasticsearch:8.11.0',
     port: 9200,
@@ -127,14 +127,14 @@ const outputConfigExample = `output: {
   // Output directory
   dir: './',  // default: './'
 
-  // Files to generate
+  // Files to generate (default: dockerfile, compose, dockerignore, env)
   files: [
     'dockerfile',    // Dockerfile
     'compose',       // docker-compose.yml
     'dockerignore',  // .dockerignore
     'env',           // .env.example
-    'scripts',       // Helper scripts
-    'makefile',      // Makefile
+    'scripts',       // Helper scripts (opt-in)
+    'makefile',      // Makefile (opt-in)
   ],
 
   // Overwrite existing files
@@ -162,14 +162,51 @@ export default defineConfig({
 
 const environmentVariables = `// Specify required environment variables
 app: {
-  env: ['JWT_SECRET', 'DATABASE_URL', 'REDIS_URL'],
+  env: ['JWT_SECRET', 'API_KEY'],
 }
 
-// This generates:
-// .env.example
+// With a postgres service, .env.example contains:
+// # Required Environment Variables
 // JWT_SECRET=
+// API_KEY=
+//
+// # PostgreSQL
 // DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api
-// REDIS_URL=redis://redis:6379`;
+// POSTGRES_HOST=postgres
+// ...
+//
+// and the app container gets JWT_SECRET and API_KEY passed through
+// from the environment you run docker compose in.`;
+
+const portsExample = `services: {
+  postgres: { port: 5433 },                       // publishes 5433:5432
+  redis: { port: 'auto' },                        // first free host port from 6379
+  mongo: { port: { start: 27100, end: 27200 } },  // first free host port in the range
+}
+
+// Other containers always use the default port:
+// POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api`
+
+const pluginsExample = `import { defineConfig, defineService } from '@oxog/dockcraft';
+
+const rabbitmq = defineService({
+  name: 'rabbitmq',
+  image: (version) => \`rabbitmq:\${version}-management\`,
+  defaultPort: 5672,
+  defaultVersion: '3',
+  ports: [15672],
+  connectionString: (svc) => \`amqp://guest:guest@\${svc.name}:\${svc.port}\`,
+});
+
+export default defineConfig({
+  name: 'my-api',
+  plugins: [
+    rabbitmq,
+    // Extra output files, written relative to output.dir
+    { name: 'notes', outputs: [{ name: 'notes', file: 'docker/NOTES.md', generate: (c) => \`# \${c.name}\\n\` }] },
+  ],
+  services: { rabbitmq: {} },
+});`
 
 export function Config() {
   return (
@@ -177,13 +214,13 @@ export function Config() {
       <h1>Configuration</h1>
 
       <p>
-        @oxog/dockcraft uses a TypeScript configuration file (<code>dockcraft.config.ts</code>) to define your Docker setup. This provides full type safety and IDE autocompletion.
+        @oxog/dockcraft reads a configuration module whose default export is your config (<code>dockcraft.config.ts</code>, <code>.mts</code>, <code>.js</code>, <code>.mjs</code> or <code>.cjs</code>). TypeScript files are loaded with Node.js type stripping (22.18+ or 23.6+) and give you type checking and IDE autocompletion.
       </p>
 
       <h2>Basic Configuration</h2>
 
       <p>
-        At minimum, you need to specify a name and app port:
+        At minimum, you need a project name (<code>app</code> is optional; the port defaults to 3000):
       </p>
 
       <CodeBlock code={basicConfig} language="typescript" filename="dockcraft.config.ts" />
@@ -191,7 +228,7 @@ export function Config() {
       <h2>Full Configuration</h2>
 
       <p>
-        Here's a complete example showing all available options:
+        Here's an example using the main options:
       </p>
 
       <CodeBlock code={fullConfig} language="typescript" filename="dockcraft.config.ts" />
@@ -244,13 +281,13 @@ export function Config() {
             <td><code>buildCommand</code></td>
             <td><code>string</code></td>
             <td>'npm run build'</td>
-            <td>Build command</td>
+            <td>Build command (<code>''</code> = no build step)</td>
           </tr>
           <tr>
             <td><code>env</code></td>
             <td><code>string[]</code></td>
             <td>[]</td>
-            <td>Required env vars</td>
+            <td>Required env vars (.env.example and app container)</td>
           </tr>
           <tr>
             <td><code>volumes</code></td>
@@ -317,24 +354,48 @@ export function Config() {
       </p>
 
       <ul>
-        <li><code>express-postgres</code> - Express with PostgreSQL</li>
-        <li><code>express-postgres-redis</code> - Express with PostgreSQL and Redis</li>
-        <li><code>express-mongo</code> - Express with MongoDB</li>
-        <li><code>fastify-postgres</code> - Fastify with PostgreSQL</li>
-        <li><code>nest-postgres</code> - NestJS with PostgreSQL</li>
+        <li><code>express-postgres</code>, <code>express-postgres-redis</code></li>
+        <li><code>express-mongo</code>, <code>express-mongo-redis</code></li>
+        <li><code>express-mysql</code>, <code>express-mysql-redis</code></li>
+        <li><code>fastify-postgres</code>, <code>fastify-postgres-redis</code></li>
+        <li><code>nest-postgres</code>, <code>nest-mongo</code></li>
         <li><code>node-minimal</code> - Minimal Node.js setup</li>
       </ul>
 
       <h2>Environment Variables</h2>
 
       <p>
-        Specify required environment variables and they'll be documented in the generated <code>.env.example</code>:
+        Specify required environment variables: they are listed in the generated <code>.env.example</code> and passed through to the app container:
       </p>
 
       <CodeBlock code={environmentVariables} language="typescript" />
 
       <p>
         Connection strings for services are automatically generated.
+      </p>
+
+      <h2>Ports</h2>
+
+      <p>
+        A service's <code>port</code> is the <strong>host</strong> port. The container keeps listening on the service's default port, so other containers still connect to it (for example <code>postgres:5432</code>). <code>'auto'</code> and ranges check which ports are free on the machine running <code>dockcraft generate</code>.
+      </p>
+
+      <CodeBlock code={portsExample} language="typescript" />
+
+      <p>
+        For custom services (any service with an <code>image</code>), <code>port</code> is used for both the container and the host (default: 80).
+      </p>
+
+      <h2>Plugins</h2>
+
+      <p>
+        Plugins add services (built with <code>defineService</code>) and extra output files. A service definition can be passed directly in <code>plugins</code>:
+      </p>
+
+      <CodeBlock code={pluginsExample} language="typescript" filename="dockcraft.config.ts" />
+
+      <p>
+        Plugin output paths must be relative and stay inside the output directory, and may not replace a generated file.
       </p>
 
       <h2>Config File Locations</h2>
@@ -345,8 +406,10 @@ export function Config() {
 
       <ol>
         <li><code>dockcraft.config.ts</code></li>
+        <li><code>dockcraft.config.mts</code></li>
         <li><code>dockcraft.config.js</code></li>
         <li><code>dockcraft.config.mjs</code></li>
+        <li><code>dockcraft.config.cjs</code></li>
       </ol>
 
       <p>

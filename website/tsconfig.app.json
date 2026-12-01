@@ -22,7 +22,12 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+
+    /* Playground: the package built in ../dist */
+    "paths": {
+      "@oxog/dockcraft": ["../dist/index.d.ts"]
+    }
   },
   "include": ["src"]
 }

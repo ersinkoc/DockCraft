@@ -1,7 +1,10 @@
 import { DocsLayout } from '../../components/layout';
 import { CodeBlock } from '../../components/ui';
 
-const signature = `async function dockcraft(config: DockcraftConfig): Promise<DockcraftResult>`;
+const signature = `function dockcraft(
+  config: DockcraftConfig,
+  options?: { dryRun?: boolean }
+): Promise<DockcraftResult>`;
 
 const basicExample = `import { dockcraft } from '@oxog/dockcraft';
 
@@ -47,15 +50,15 @@ const result = await dockcraft({
 
 const resultExample = `// DockcraftResult structure
 {
-  // Map of filename -> content
+  // Map of file name -> content
   files: Map {
-    'Dockerfile' => '...',
-    'docker-compose.yml' => '...',
+    'Dockerfile' => '# Builder stage\\nFROM node:20-alpine AS builder\\n...',
+    'docker-compose.yml' => 'version: "3.9"\\nservices:\\n...',
     '.dockerignore' => '...',
     '.env.example' => '...',
   },
 
-  // Files that were written to disk
+  // Paths written to disk (output.dir joined with the file name)
   written: [
     'Dockerfile',
     'docker-compose.yml',
@@ -63,55 +66,59 @@ const resultExample = `// DockcraftResult structure
     '.env.example',
   ],
 
-  // Resolved configuration
+  // Resolved configuration (preset merged, defaults and ports applied)
   config: {
     name: 'my-api',
-    app: { port: 3000, node: '20-alpine', ... },
+    app: { port: 3000, node: '20-alpine', workdir: '/app', ... },
     services: { postgres: { ... }, redis: { ... } },
-    output: { ... },
+    output: { dir: './', files: [...], overwrite: false },
   },
 }`;
 
 const dryRunExample = `import { dockcraft } from '@oxog/dockcraft';
 
-const result = await dockcraft({
-  name: 'my-api',
-  app: { port: 3000 },
-  services: { postgres: {} },
-  output: {
-    files: [],  // Don't write any files
+const result = await dockcraft(
+  {
+    name: 'my-api',
+    app: { port: 3000 },
+    services: { postgres: {} },
   },
-});
+  { dryRun: true } // Don't write any files
+);
 
 // Access generated content without writing to disk
 const dockerfile = result.files.get('Dockerfile');
 const compose = result.files.get('docker-compose.yml');
 
-console.log(dockerfile);`;
+console.log(dockerfile);
+console.log(result.written); // []`;
 
 const errorHandlingExample = `import {
   dockcraft,
-  ValidationError,
-  PortConflictError,
+  DockcraftError,
+  ValidationErrorClass,
   PresetNotFoundError,
+  ServiceNotFoundError,
+  type DockcraftConfig,
 } from '@oxog/dockcraft';
+
+declare const config: DockcraftConfig;
 
 try {
   const result = await dockcraft(config);
   console.log('Generated:', result.written);
 } catch (error) {
-  if (error instanceof ValidationError) {
+  if (error instanceof ValidationErrorClass) {
     console.error('Configuration validation failed:');
     error.errors.forEach(e => {
-      console.error(\`  - \${e.path}: \${e.message}\`);
+      console.error(\`  - \${e.path ?? ''}: \${e.message}\`);
     });
-  } else if (error instanceof PortConflictError) {
-    console.error(\`Port conflict: \${error.message}\`);
-    // Retry with auto port
-  } else if (error instanceof PresetNotFoundError) {
-    console.error(\`Unknown preset: \${error.message}\`);
+  } else if (error instanceof PresetNotFoundError || error instanceof ServiceNotFoundError) {
+    console.error(error.message);
+  } else if (error instanceof DockcraftError) {
+    console.error(\`\${error.code}: \${error.message}\`);
   } else {
-    throw error;
+    throw error; // e.g. no free port for 'auto', file system errors
   }
 }`;
 
@@ -205,7 +212,7 @@ export function DockcraftFn() {
       <h2>Dry Run (Preview)</h2>
 
       <p>
-        To preview generated files without writing to disk, set <code>output.files</code> to an empty array:
+        To preview generated files without writing to disk, pass <code>{'{'} dryRun: true {'}'}</code> as the second argument:
       </p>
 
       <CodeBlock code={dryRunExample} language="typescript" />
@@ -229,24 +236,24 @@ export function DockcraftFn() {
         </thead>
         <tbody>
           <tr>
-            <td><code>ValidationError</code></td>
-            <td>Configuration validation failed</td>
-          </tr>
-          <tr>
-            <td><code>PortConflictError</code></td>
-            <td>Requested port is already in use</td>
+            <td><code>ValidationErrorClass</code></td>
+            <td>Configuration validation failed; <code>errors</code> lists every problem</td>
           </tr>
           <tr>
             <td><code>PresetNotFoundError</code></td>
             <td>Specified preset does not exist</td>
           </tr>
           <tr>
-            <td><code>FileWriteError</code></td>
-            <td>Failed to write file to disk</td>
+            <td><code>ServiceNotFoundError</code></td>
+            <td>A service without <code>image</code> is neither built-in nor provided by a plugin</td>
           </tr>
           <tr>
             <td><code>ConfigError</code></td>
-            <td>General configuration error</td>
+            <td>Invalid plugin output (unsafe path, or it would replace a generated file)</td>
+          </tr>
+          <tr>
+            <td><code>Error</code></td>
+            <td>No free port for <code>'auto'</code> / a range, or a file system error</td>
           </tr>
         </tbody>
       </table>
@@ -267,7 +274,7 @@ export function DockcraftFn() {
           <strong>Connection Strings</strong>: Generated automatically for all services
         </li>
         <li>
-          <strong>File Overwrite</strong>: By default, existing files are not overwritten unless <code>output.overwrite: true</code>
+          <strong>File Overwrite</strong>: By default, existing files are skipped (not listed in <code>written</code>) unless <code>output.overwrite: true</code>
         </li>
       </ul>
 

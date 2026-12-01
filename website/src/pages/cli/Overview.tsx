@@ -9,17 +9,25 @@ npm install -g @oxog/dockcraft
 # Or use with npx
 npx @oxog/dockcraft`;
 
-const helpOutput = `Usage: dockcraft <command> [options]
+const helpOutput = `@oxog/dockcraft - Zero-Dependency Docker Orchestration Toolkit
 
-Commands:
-  init        Initialize Docker configuration
-  generate    Generate Docker files from config
-  ports       Port availability utilities
-  presets     List and inspect presets
+VERSION:
+  1.1.0
 
-Options:
-  --version   Show version
-  --help      Show help`;
+USAGE:
+  dockcraft <command> [options]
+
+COMMANDS:
+  init          Initialize a new dockcraft configuration
+  generate      Generate Docker files from config
+  ports         Check port availability
+  presets       List available presets
+
+GLOBAL OPTIONS:
+  -h, --help    Show this help message
+  -v, --version Show version information
+
+Run "dockcraft <command> --help" for command-specific help.`;
 
 const commands = [
   {
@@ -60,11 +68,53 @@ dockcraft generate
 # Generate with force overwrite
 dockcraft generate --force
 
-# Check if port is available
+# Check if ports are available
 dockcraft ports --check 3000,5432
 
 # List presets
-dockcraft presets`;
+dockcraft presets
+
+# Help for one command
+dockcraft help generate`;
+
+const portsExample = `$ dockcraft ports --check 3000,5432,6379
+
+Port Utilities
+==============
+Port | Status
+-----+------------
+5432 | ✗ In use
+3000 | ✓ Available
+6379 | ✓ Available
+
+$ dockcraft ports --check 3000 --json
+{
+  "3000": true
+}
+
+# Find the first free port in a range
+$ dockcraft ports --range 3000-3010
+
+Port Utilities
+==============
+✓ Found available port: 3000 in range 3000-3010`
+
+const presetsExample = `$ dockcraft presets express-postgres-redis
+
+Preset: express-postgres-redis
+==============================
+
+Description
+  Express application with PostgreSQL database and Redis cache
+
+App Configuration
+  port    : 3000
+  node    : 20-alpine
+  command : npm start
+
+Services
+  • postgres
+  • redis`
 
 export function CLIOverview() {
   return (
@@ -113,6 +163,22 @@ export function CLIOverview() {
 
       <CodeBlock code={quickExamples} language="bash" filename="Terminal" />
 
+      <h2>ports</h2>
+
+      <p>
+        Check whether ports are free on this machine (<code>--check</code>, <code>--range</code>, <code>--json</code> for JSON only):
+      </p>
+
+      <CodeBlock code={portsExample} language="text" filename="Terminal" />
+
+      <h2>presets</h2>
+
+      <p>
+        List the 11 built-in presets with <code>dockcraft presets</code>, or show one (an unknown name exits with code 1):
+      </p>
+
+      <CodeBlock code={presetsExample} language="text" filename="Terminal" />
+
       <h2>Global Options</h2>
 
       <table>
@@ -142,8 +208,10 @@ export function CLIOverview() {
 
       <ol>
         <li><code>dockcraft.config.ts</code></li>
+        <li><code>dockcraft.config.mts</code></li>
         <li><code>dockcraft.config.js</code></li>
         <li><code>dockcraft.config.mjs</code></li>
+        <li><code>dockcraft.config.cjs</code></li>
       </ol>
 
       <p>
@@ -166,15 +234,7 @@ export function CLIOverview() {
           </tr>
           <tr>
             <td><code>1</code></td>
-            <td>General error</td>
-          </tr>
-          <tr>
-            <td><code>2</code></td>
-            <td>Configuration error</td>
-          </tr>
-          <tr>
-            <td><code>3</code></td>
-            <td>Validation error</td>
+            <td>Any error: no or invalid config, unknown command or preset, invalid ports</td>
           </tr>
         </tbody>
       </table>

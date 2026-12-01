@@ -3,6 +3,11 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/deploy.yml'
+      # the playground bundles the generator built from src/
+      - 'src/**'
   workflow_dispatch:
 
 permissions:
@@ -29,6 +34,10 @@ jobs:
 
       - name: Install root dependencies
         run: npm ci
+
+      # The playground bundles the real generator from ../dist
+      - name: Build package
+        run: npm run build
 
       - name: Install website dependencies
         working-directory: ./website

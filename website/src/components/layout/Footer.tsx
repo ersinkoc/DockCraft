@@ -111,7 +111,7 @@ export function Footer() {
             <ul className="space-y-2">
               <li>
                 <a
-                  href="https://github.com/ersinkoc/dockcraft"
+                  href="https://github.com/ersinkoc/DockCraft"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"
@@ -133,7 +133,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/ersinkoc/dockcraft/blob/main/CHANGELOG.md"
+                  href="https://github.com/ersinkoc/DockCraft/blob/main/CHANGELOG.md"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"
@@ -143,7 +143,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/ersinkoc/dockcraft/blob/main/LICENSE"
+                  href="https://github.com/ersinkoc/DockCraft/blob/main/LICENSE"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"

@@ -8,9 +8,15 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: '/',
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      // The playground runs the package's real generator: use the build in ../dist
+      // (the deploy workflow runs `npm run build` in the repo root first)
+      { find: '@oxog/dockcraft', replacement: path.resolve(__dirname, '../dist/index.js') },
+      // Node built-ins imported by the package; only used for writing files and
+      // scanning ports, which the playground (dry run) does not do
+      { find: /^(fs|net|path)$/, replacement: path.resolve(__dirname, './src/lib/node-stubs.ts') },
+    ],
   },
   build: {
     outDir: 'dist',

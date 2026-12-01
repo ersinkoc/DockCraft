@@ -52,7 +52,10 @@ export function Installation() {
 
       <ul>
         <li>
-          <strong>Node.js</strong> version 18 or higher
+          <strong>Node.js</strong> version 18 or higher (TypeScript config files such as <code>dockcraft.config.mts</code> are loaded with Node.js type stripping: 22.18+ or 23.6+; on older versions use <code>dockcraft.config.mjs</code>)
+        </li>
+        <li>
+          <strong>Docker</strong> with the Compose v2 plugin (<code>docker compose</code>) to run the generated files
         </li>
         <li>
           <strong>npm</strong>, <strong>yarn</strong>, or <strong>pnpm</strong> package manager
@@ -213,6 +216,7 @@ export function Installation() {
       <CodeBlock
         code={`# Check version
 dockcraft --version
+# @oxog/dockcraft v1.1.0
 
 # Show help
 dockcraft --help`}

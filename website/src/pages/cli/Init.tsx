@@ -10,40 +10,43 @@ dockcraft init --preset express-postgres-redis
 # Initialize with options (skip wizard)
 dockcraft init --name my-api --port 3000 --services postgres,redis --yes`;
 
-const helpOutput = `Usage: dockcraft init [options]
+const helpOutput = `USAGE:
+  dockcraft init [options]
 
-Initialize Docker configuration for your project
-
-Options:
+OPTIONS:
   --preset <name>     Use a preset configuration
   --name <name>       Project name
-  --port <port>       Application port
+  --port <port>       App port
   --services <list>   Comma-separated service list
-  --yes, -y           Skip prompts, use defaults
-  --output <dir>      Output directory
-  --help, -h          Show help`;
+  --output <dir>      Directory to write dockcraft.config.mts to
+  --force             Overwrite an existing config file
+  -y, --yes           Skip prompts, use defaults`;
 
 const wizardExample = `$ dockcraft init
+Dockcraft Init
+==============
+Project name (my-project): my-api
+App port (3000):
+Output directory (./):
+ℹ Creating config for "my-api"
+Use a preset? (y/N): n
 
-? Project name: my-api
-? Node.js version: 20-alpine
-? Application port: 3000
-? Select services:
-  ◉ PostgreSQL
-  ◉ Redis
-  ◯ MySQL
-  ◯ MongoDB
-? Generate Makefile? Yes
-? Generate helper scripts? Yes
+Select services:
+  (comma-separated, e.g., 1,3,5)
+  1. postgres
+  2. mysql
+  3. mongo
+  4. redis
 
-✓ Created dockcraft.config.ts
-✓ Ready to generate with: dockcraft generate`;
+Select (1-4): 1,4
+✓ Config file created: dockcraft.config.mts
+ℹ Run "dockcraft generate" to generate Docker files`;
 
 const presetExample = `# Initialize with express-postgres-redis preset
 dockcraft init --preset express-postgres-redis
 
-# This creates a config with:
-# - Express.js defaults
+# The config references the preset, which provides:
+# - app: port 3000, node 20-alpine, npm run build / npm start, healthcheck /health
 # - PostgreSQL 16
 # - Redis 7-alpine`;
 
@@ -54,27 +57,25 @@ dockcraft init \\
   --services postgres,redis \\
   --yes
 
-# Equivalent to answering all prompts with defaults`;
+# --yes answers every remaining prompt with its default`;
 
-const outputExample = `$ dockcraft init --preset express-postgres
+const outputExample = `$ dockcraft init --preset express-postgres --name my-api --yes
+Dockcraft Init
+==============
+ℹ Creating config for "my-api"
+✓ Config file created: dockcraft.config.mts
+ℹ Run "dockcraft generate" to generate Docker files
 
-✓ Created dockcraft.config.ts
+// dockcraft.config.mts
+import type { DockcraftConfig } from '@oxog/dockcraft';
 
-// dockcraft.config.ts
-import { defineConfig } from '@oxog/dockcraft';
-
-export default defineConfig({
-  name: 'my-api',
+export default {
+  name: "my-api",
+  preset: "express-postgres",
   app: {
     port: 3000,
-    node: '20-alpine',
   },
-  services: {
-    postgres: {
-      version: '16',
-    },
-  },
-});`;
+} satisfies DockcraftConfig;`;
 
 export function Init() {
   return (
@@ -82,7 +83,7 @@ export function Init() {
       <h1>init</h1>
 
       <p>
-        Initialize a new Docker configuration for your project. This command creates a <code>dockcraft.config.ts</code> file with your settings.
+        Initialize a new Docker configuration for your project. This command creates a <code>dockcraft.config.mts</code> file with your settings. It refuses to overwrite an existing config unless you pass <code>--force</code>.
       </p>
 
       <h2>Usage</h2>
@@ -132,7 +133,12 @@ export function Init() {
           <tr>
             <td><code>--output &lt;dir&gt;</code></td>
             <td>string</td>
-            <td>Output directory (default: current)</td>
+            <td>Directory to write <code>dockcraft.config.mts</code> to (default: current)</td>
+          </tr>
+          <tr>
+            <td><code>--force</code></td>
+            <td>boolean</td>
+            <td>Overwrite an existing config file</td>
           </tr>
         </tbody>
       </table>
@@ -150,11 +156,11 @@ export function Init() {
       </p>
 
       <ul>
-        <li>Project name</li>
-        <li>Node.js version</li>
+        <li>Project name (default: directory name)</li>
         <li>Application port</li>
-        <li>Services to include (multi-select)</li>
-        <li>Additional files to generate</li>
+        <li>Output directory for the config file</li>
+        <li>Whether to use a preset (then which one)</li>
+        <li>Otherwise, services to include (postgres, mysql, mongo, redis)</li>
       </ul>
 
       <h2>Using Presets</h2>

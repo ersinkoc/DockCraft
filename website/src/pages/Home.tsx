@@ -21,7 +21,7 @@ const features = [
   {
     icon: Package,
     title: 'Zero Dependencies',
-    description: 'No runtime dependencies. Pure TypeScript implementation for maximum reliability and security.',
+    description: 'No runtime dependencies. Written in TypeScript; the CLI and API use only Node.js built-ins.',
     color: 'blue',
   },
   {
@@ -33,13 +33,13 @@ const features = [
   {
     icon: Database,
     title: 'Built-in Services',
-    description: 'PostgreSQL, MySQL, MongoDB, Redis - all pre-configured with production-ready defaults.',
+    description: 'PostgreSQL, MySQL, MongoDB and Redis with health checks, named volumes and connection strings.',
     color: 'purple',
   },
   {
     icon: Zap,
     title: 'Smart Port Management',
-    description: 'Automatic port detection and conflict resolution for seamless development experience.',
+    description: "Fixed host ports, or 'auto' / ranges that pick the first free port on your machine.",
     color: 'yellow',
   },
   {
@@ -58,9 +58,9 @@ const features = [
 
 const stats = [
   { value: '0', label: 'Dependencies', suffix: '' },
-  { value: '100', label: 'Type Coverage', suffix: '%' },
-  { value: '6', label: 'Built-in Services', suffix: '+' },
-  { value: '10', label: 'Ready Presets', suffix: '+' },
+  { value: '4', label: 'Built-in Services', suffix: '' },
+  { value: '11', label: 'Ready Presets', suffix: '' },
+  { value: '6', label: 'Output File Types', suffix: '' },
 ];
 
 const installCommands = {
@@ -93,53 +93,72 @@ npx @oxog/dockcraft init --preset express-postgres-redis
 # Generate Docker files
 npx @oxog/dockcraft generate`;
 
-const dockerfileOutput = `FROM node:20-alpine AS builder
+const dockerfileOutput = `# Builder stage
+FROM node:20-alpine AS builder
+
 WORKDIR /app
+
+# Copy package files
 COPY package*.json ./
-RUN npm ci
+
+# Install dependencies
+RUN npm ci && npm cache clean --force
+
+# Copy source files
 COPY . .
+
+# Build application
 RUN npm run build
 
-FROM node:20-alpine AS runner
+# Production stage
+FROM node:20-alpine
+
 WORKDIR /app
+
 ENV NODE_ENV=production
-COPY --from=builder /app/dist ./dist
+
+# Copy from builder
 COPY --from=builder /app/node_modules ./node_modules
-COPY package*.json ./
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
+
 EXPOSE 3000
+
 CMD ["npm", "start"]`;
 
-const composeOutput = `version: '3.8'
+const composeOutput = `version: "3.9"
 services:
   app:
     build: .
-    ports:
-      - "3000:3000"
-    depends_on:
-      - postgres
-      - redis
-    environment:
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/my-api
-      - REDIS_URL=redis://redis:6379
-
+    ports: ["3000:3000"]
+    environment: [NODE_ENV=production, PORT=3000, "POSTGRES_URL=postgres://postgres:postgres@postgres:5432/my-api", "REDIS_URL=redis://redis:6379", POSTGRES_HOST=postgres, POSTGRES_PORT=5432, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, POSTGRES_DB=my-api, REDIS_HOST=redis, REDIS_PORT=6379]
+    depends_on: [postgres, redis]
   postgres:
-    image: postgres:16-alpine
-    ports:
-      - "5432:5432"
+    image: "postgres:16-alpine"
+    ports: ["5432:5432"]
     environment:
-      - POSTGRES_DB=my-api
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: my-api
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-
+    image: "redis:7-alpine"
+    ports: ["6379:6379"]
+    environment: {}
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: [CMD-SHELL, "redis-cli ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 volumes:
-  postgres_data:`;
+  postgres_data: {}
+  redis_data: {}`;
 
 const presets = [
   { name: 'express-postgres', services: ['PostgreSQL'], icon: '🚀' },
@@ -183,7 +202,7 @@ export function Home() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-8 animate-fadeInDown">
               <Sparkles size={14} className="text-[var(--color-warning-light)]" />
               <span className="text-sm text-[var(--color-text-secondary)]">
-                Introducing @oxog/dockcraft v1.0
+                @oxog/dockcraft v1.1.0
               </span>
               <Badge variant="docker">New</Badge>
             </div>
@@ -209,7 +228,7 @@ export function Home() {
 
             {/* Description */}
             <p className="text-xl text-[var(--color-text-secondary)] mb-12 max-w-2xl mx-auto leading-relaxed animate-fadeInUp stagger-2">
-              Generate production-ready Dockerfile and docker-compose.yml for your Node.js projects with a single command.
+              Generate a multi-stage Dockerfile and docker-compose.yml for your Node.js projects with a single command.
               <span className="text-[var(--color-accent-light)]"> Zero dependencies</span>,
               <span className="text-[var(--color-cyan-light)]"> full type safety</span>.
             </p>
@@ -272,7 +291,7 @@ export function Home() {
                 Try Playground
               </Button>
               <Button
-                href="https://github.com/ersinkoc/dockcraft"
+                href="https://github.com/ersinkoc/DockCraft"
                 variant="ghost"
                 size="lg"
                 icon={<Github size={18} />}
@@ -550,7 +569,7 @@ export function Home() {
             Built with <span className="gradient-text">security</span> in mind
           </h2>
           <p className="text-lg text-[var(--color-text-secondary)] mb-8 leading-relaxed max-w-2xl mx-auto">
-            Zero runtime dependencies means fewer attack vectors. Multi-stage Docker builds keep your production images minimal and secure.
+            Zero runtime dependencies means fewer attack vectors. Multi-stage builds keep build tooling out of the runtime image, and the generated .dockerignore excludes .env files.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <div className="flex items-center gap-2 px-4 py-2 glass rounded-lg">
@@ -559,7 +578,7 @@ export function Home() {
             </div>
             <div className="flex items-center gap-2 px-4 py-2 glass rounded-lg">
               <Check size={16} className="text-[var(--color-success)]" />
-              <span className="text-sm text-[var(--color-text-secondary)]">Non-root containers</span>
+              <span className="text-sm text-[var(--color-text-secondary)]">.env files kept out of images</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 glass rounded-lg">
               <Check size={16} className="text-[var(--color-success)]" />
@@ -595,7 +614,7 @@ export function Home() {
               Read the Docs
             </Button>
             <Button
-              href="https://github.com/ersinkoc/dockcraft"
+              href="https://github.com/ersinkoc/DockCraft"
               variant="secondary"
               size="lg"
               icon={<Github size={18} />}

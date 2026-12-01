@@ -7,7 +7,7 @@ const features = [
   {
     icon: Package,
     title: 'Zero Runtime Dependencies',
-    description: 'No dependencies required in production. Pure TypeScript implementation.',
+    description: 'No runtime dependencies. Written in TypeScript; uses only Node.js built-ins.',
   },
   {
     icon: Layers,
@@ -17,12 +17,12 @@ const features = [
   {
     icon: Database,
     title: 'Built-in Service Support',
-    description: 'PostgreSQL, MySQL, MongoDB, Redis - all pre-configured with best practices.',
+    description: 'PostgreSQL, MySQL, MongoDB and Redis with health checks, volumes and connection strings.',
   },
   {
     icon: Zap,
     title: 'Smart Port Management',
-    description: 'Automatic port detection and conflict resolution for seamless development.',
+    description: "Fixed host ports, or 'auto' / ranges that pick the first free port.",
   },
   {
     icon: FileCode,
@@ -63,10 +63,10 @@ export function Introduction() {
           <Badge variant="docker">v1.1.0</Badge>
           <div>
             <p className="text-[var(--color-text-primary)] font-medium">
-              Production Ready
+              Tested
             </p>
             <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-              Fully tested with 100% code coverage. Zero external dependencies.
+              Unit and CLI tests run in CI with enforced coverage thresholds (99% lines). Zero runtime dependencies.
             </p>
           </div>
         </div>
@@ -101,26 +101,26 @@ export function Introduction() {
 
       <h3>Dockerfile</h3>
       <ul>
-        <li>Multi-stage build for production-optimized images</li>
-        <li>Development and production stage separation</li>
-        <li>Health check integration</li>
-        <li>Custom Node.js version support</li>
+        <li>Multi-stage build: dependencies and build in a builder stage, runtime in a separate stage</li>
+        <li>Your build and start commands (<code>app.buildCommand</code>, <code>app.command</code>)</li>
+        <li>Optional HTTP health check (<code>app.healthcheck</code>)</li>
+        <li>Custom Node.js image tag (<code>app.node</code>)</li>
       </ul>
 
       <h3>docker-compose.yml</h3>
       <ul>
         <li>Service orchestration for your app and dependencies</li>
-        <li>Port mapping with automatic conflict resolution</li>
-        <li>Volume mounts for development</li>
-        <li>Environment variable management</li>
+        <li>Host port mappings (fixed, or <code>'auto'</code> to pick a free port)</li>
+        <li>Named volumes for service data, plus your own app volumes</li>
+        <li>Connection strings and credentials passed to the app container</li>
       </ul>
 
       <h3>Additional Files</h3>
       <ul>
         <li><code>.dockerignore</code> - Optimize build context</li>
         <li><code>.env.example</code> - Environment variable template</li>
-        <li><code>Makefile</code> - Convenient commands for Docker operations</li>
-        <li><code>scripts/</code> - Helper scripts for common tasks</li>
+        <li><code>Makefile</code> - Convenient commands for Docker operations (opt-in via <code>output.files</code>)</li>
+        <li><code>docker-build.sh</code>, <code>docker-up.sh</code>, <code>docker-down.sh</code>, <code>docker-logs.sh</code> - Helper scripts (opt-in via <code>output.files</code>)</li>
       </ul>
 
       <h2>Quick Start</h2>

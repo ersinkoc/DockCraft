@@ -1,11 +1,11 @@
 import { DocsLayout } from '../../components/layout';
 import { CodeBlock } from '../../components/ui';
 
-const basicUsage = `# Generate from dockcraft.config.ts
+const basicUsage = `# Generate from dockcraft.config.{ts,mts,js,mjs,cjs}
 dockcraft generate
 
 # Generate with custom config file
-dockcraft generate --config custom.config.ts
+dockcraft generate --config custom.config.mjs
 
 # Force overwrite existing files
 dockcraft generate --force
@@ -13,59 +13,65 @@ dockcraft generate --force
 # Preview without writing (dry run)
 dockcraft generate --dry-run`;
 
-const helpOutput = `Usage: dockcraft generate [options]
+const helpOutput = `USAGE:
+  dockcraft generate [options]
 
-Generate Docker files from configuration
-
-Options:
-  --config <file>     Config file path (default: dockcraft.config.ts)
-  --dry-run           Preview without writing files
+OPTIONS:
+  --config <file>     Config file path (default: first of dockcraft.config.{ts,mts,js,mjs,cjs})
+  --dry-run           Preview without writing
   --force             Overwrite existing files
-  --output <dir>      Output directory
-  --help, -h          Show help`;
+  --output <dir>      Output directory`;
 
 const dryRunExample = `$ dockcraft generate --dry-run
 
-Dry run mode - no files will be written
+Dockcraft Generate
+==================
 
-Generated files:
-┌─────────────────────┬───────────┐
-│ File                │ Size      │
-├─────────────────────┼───────────┤
-│ Dockerfile          │ 1.2 KB    │
-│ docker-compose.yml  │ 1.8 KB    │
-│ .dockerignore       │ 256 B     │
-│ .env.example        │ 512 B     │
-│ Makefile            │ 1.1 KB    │
-└─────────────────────┴───────────┘
+Loading config from: /home/me/my-api/dockcraft.config.mts
 
-Run without --dry-run to write files.`;
+Preview (dry-run mode):
+
+File: Dockerfile
+──────────────────────────────────────────────────
+# Builder stage
+FROM node:20-alpine AS builder
+...
+──────────────────────────────────────────────────
+
+File: docker-compose.yml
+──────────────────────────────────────────────────
+version: "3.9"
+services:
+...`;
 
 const generateOutput = `$ dockcraft generate
 
-✓ Generated Dockerfile
-✓ Generated docker-compose.yml
-✓ Generated .dockerignore
-✓ Generated .env.example
-✓ Generated Makefile
+Dockcraft Generate
+==================
 
-5 files generated successfully.
+Loading config from: /home/me/my-api/dockcraft.config.mts
+✓ Generated 4 files:
+  • Dockerfile
+  • docker-compose.yml
+  • .dockerignore
+  • .env.example
 
-Next steps:
-  docker-compose up -d    Start services
-  docker-compose logs -f  View logs`;
+✓ Done! Run "docker compose up -d" to start services`;
 
 const forceExample = `# By default, existing files are not overwritten
 $ dockcraft generate
-! Skipped Dockerfile (already exists)
-✓ Generated docker-compose.yml
-! Skipped .dockerignore (already exists)
+...
+✓ Generated 0 files:
+ℹ Skipped 4 existing file(s); use --force to overwrite them.
 
 # Use --force to overwrite
 $ dockcraft generate --force
-✓ Generated Dockerfile (overwritten)
-✓ Generated docker-compose.yml
-✓ Generated .dockerignore (overwritten)`;
+...
+✓ Generated 4 files:
+  • Dockerfile
+  • docker-compose.yml
+  • .dockerignore
+  • .env.example`;
 
 const outputDirExample = `# Generate to a specific directory
 dockcraft generate --output ./docker
@@ -74,7 +80,11 @@ dockcraft generate --output ./docker
 # ./docker/Dockerfile
 # ./docker/docker-compose.yml
 # ./docker/.dockerignore
-# ./docker/.env.example`;
+# ./docker/.env.example
+
+# Note: the compose file uses "build: .", which Compose resolves relative
+# to the compose file. Run it from the project root with
+# docker compose -f docker/docker-compose.yml --project-directory . up -d`;
 
 export function Generate() {
   return (
@@ -82,7 +92,7 @@ export function Generate() {
       <h1>generate</h1>
 
       <p>
-        Generate Docker files from your configuration file. This command reads <code>dockcraft.config.ts</code> and creates all the necessary Docker-related files.
+        Generate Docker files from your configuration file. This command loads the first of <code>dockcraft.config.ts</code>, <code>.mts</code>, <code>.js</code>, <code>.mjs</code>, <code>.cjs</code> in the current directory (its default export) and writes the Docker-related files.
       </p>
 
       <h2>Usage</h2>
@@ -158,8 +168,8 @@ export function Generate() {
             <td>Environment variable template</td>
           </tr>
           <tr>
-            <td><code>Makefile</code></td>
-            <td>Convenient Docker commands</td>
+            <td><code>Makefile</code>, <code>docker-*.sh</code></td>
+            <td>Opt-in: add <code>'makefile'</code> / <code>'scripts'</code> to <code>output.files</code></td>
           </tr>
         </tbody>
       </table>
@@ -200,8 +210,10 @@ export function Generate() {
 
       <ol>
         <li><code>dockcraft.config.ts</code></li>
+        <li><code>dockcraft.config.mts</code></li>
         <li><code>dockcraft.config.js</code></li>
         <li><code>dockcraft.config.mjs</code></li>
+        <li><code>dockcraft.config.cjs</code></li>
       </ol>
 
       <p>
@@ -230,15 +242,7 @@ export function Generate() {
           </tr>
           <tr>
             <td><code>1</code></td>
-            <td>General error</td>
-          </tr>
-          <tr>
-            <td><code>2</code></td>
-            <td>Config file not found</td>
-          </tr>
-          <tr>
-            <td><code>3</code></td>
-            <td>Validation error</td>
+            <td>Any error: no or invalid config, validation error, unknown command</td>
           </tr>
         </tbody>
       </table>

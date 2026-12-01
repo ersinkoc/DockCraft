@@ -86,7 +86,7 @@ export function Navbar() {
           {/* Actions */}
           <div className="hidden md:flex items-center gap-3">
             <a
-              href="https://github.com/ersinkoc/dockcraft"
+              href="https://github.com/ersinkoc/DockCraft"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-elevated)] transition-all group"
@@ -137,7 +137,7 @@ export function Navbar() {
             })}
             <div className="border-t border-[var(--color-border)] pt-4 mt-4">
               <a
-                href="https://github.com/ersinkoc/dockcraft"
+                href="https://github.com/ersinkoc/DockCraft"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-elevated)] transition-all"

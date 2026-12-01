@@ -10,13 +10,22 @@ const apiImports = `import {
 
   // Services
   defineService,
+  getService,
+  listServices,
+
+  // Presets
   getPreset,
   listPresets,
 
-  // Utilities
+  // Ports and connection strings
+  isPortAvailable,
+  checkPorts,
   resolvePort,
-  checkPort,
   getConnectionString,
+
+  // Errors
+  DockcraftError,
+  ValidationErrorClass,
 
   // Types
   type DockcraftConfig,
@@ -39,7 +48,8 @@ const result = await dockcraft({
 });
 
 console.log(result.written);
-// ['Dockerfile', 'docker-compose.yml', '.dockerignore', '.env.example']`;
+// ['Dockerfile', 'docker-compose.yml', '.dockerignore', '.env.example']
+// (files that already exist are skipped unless output.overwrite is true)`;
 
 const apiCategories = [
   {
@@ -165,7 +175,7 @@ export default defineConfig({
       <CodeBlock
         code={`interface DockcraftResult {
   files: Map<string, string>;  // Generated file contents
-  written: string[];           // Files written to disk
+  written: string[];           // Paths written to disk (empty for dryRun)
   config: ResolvedConfig;      // Resolved configuration
 }`}
         language="typescript"
@@ -174,25 +184,29 @@ export default defineConfig({
       <h2>Error Handling</h2>
 
       <p>
-        The API throws specific error types for different scenarios:
+        Invalid configuration throws <code>ValidationErrorClass</code> (exported under that name; <code>ValidationError</code> is the type of one error item). All library errors extend <code>DockcraftError</code>:
       </p>
 
       <CodeBlock
         code={`import {
+  dockcraft,
   DockcraftError,
-  ConfigError,
-  ValidationError,
-  PortConflictError,
+  ValidationErrorClass,
   PresetNotFoundError,
 } from '@oxog/dockcraft';
 
 try {
   await dockcraft(config);
 } catch (error) {
-  if (error instanceof ValidationError) {
+  if (error instanceof ValidationErrorClass) {
+    // every problem, e.g. { code: 'INVALID_PORT', message: '...', path: 'app.port' }
     console.error('Invalid config:', error.errors);
-  } else if (error instanceof PortConflictError) {
-    console.error('Port conflict:', error.message);
+  } else if (error instanceof PresetNotFoundError) {
+    console.error(error.message);
+  } else if (error instanceof DockcraftError) {
+    console.error(error.code, error.message);
+  } else {
+    throw error; // e.g. no free port for 'auto', file system errors
   }
 }`}
         language="typescript"
