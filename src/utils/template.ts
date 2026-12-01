@@ -14,7 +14,7 @@ export function template(
   str: string,
   vars: Record<string, unknown>
 ): string {
-  return str.replace(/\{(\w+)\}/g, (match, key) => {
+  return str.replace(/\{(\w+)\}/g, (match: string, key: string) => {
     const value = vars[key];
     // Keep placeholder if key is undefined
     if (value === undefined) {
@@ -24,6 +24,7 @@ export function template(
     if (value === null) {
       return '';
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- template values are stringified as given
     return String(value);
   });
 }
@@ -40,7 +41,7 @@ export function templateDeep(
   str: string,
   vars: Record<string, unknown>
 ): string {
-  return str.replace(/\{([\w.]+)\}/g, (match, path) => {
+  return str.replace(/\{([\w.]+)\}/g, (match: string, path: string) => {
     const value = getNestedValue(vars, path);
     // Keep placeholder if value is undefined
     if (value === undefined) {
@@ -50,6 +51,7 @@ export function templateDeep(
     if (value === null) {
       return '';
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- template values are stringified as given
     return String(value);
   });
 }
@@ -88,6 +90,7 @@ export function multiline(
   for (let i = 0; i < strings.length; i++) {
     result += strings[i];
     if (i < values.length) {
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- template values are stringified as given
       result += String(values[i] ?? '');
     }
   }

@@ -65,7 +65,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
       code: 'INVALID_PORT',
       message: `Invalid app port '${String(config.port)}'. Must be a number between 1-65535 or 'auto'.`,
       path: 'app.port',
-      value: config.port as unknown,
+      value: config.port,
     });
   }
 
@@ -75,7 +75,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
       code: 'INVALID_VERSION',
       message: `Invalid Node.js version '${String(config.node)}'. Must be a valid Docker image tag.`,
       path: 'app.node',
-      value: config.node as unknown,
+      value: config.node,
     });
   }
 
@@ -84,7 +84,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
       code: 'INVALID_WORKDIR',
       message: `Invalid workdir '${String(config.workdir)}'. Must be an absolute path made of letters, numbers, '.', '_', '-' and '/'.`,
       path: 'app.workdir',
-      value: config.workdir as unknown,
+      value: config.workdir,
     });
   }
 
@@ -95,7 +95,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
         code: 'INVALID_COMMAND',
         message: `Invalid app.${key}: must be a single-line string.`,
         path: `app.${key}`,
-        value: value as unknown,
+        value: value,
       });
     }
   }
@@ -113,7 +113,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
       code: 'INVALID_HEALTHCHECK',
       message: `Invalid health check path '${String(config.healthcheck)}'. Must start with '/' and contain only URL path characters (no quotes, spaces, '$' or backslashes).`,
       path: 'app.healthcheck',
-      value: config.healthcheck as unknown,
+      value: config.healthcheck,
     });
   }
 
@@ -128,7 +128,7 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
             code: 'INVALID_ENV_VAR',
             message: `Invalid environment variable name '${String(envVar)}'. Must be uppercase letters, numbers, and underscores.`,
             path: 'app.env',
-            value: envVar as unknown,
+            value: envVar,
           });
         }
       }
@@ -172,8 +172,8 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
   if (!isComposeServiceName(name)) {
     errors.push({
       code: 'INVALID_SERVICE_NAME',
-      message: `Invalid service name '${name}'. Must start with a letter or digit and contain only letters, digits, '.', '_' and '-'.`,
-      path: `services.${name}`,
+      message: `Invalid service name '${String(name)}'. Must start with a letter or digit and contain only letters, digits, '.', '_' and '-'.`,
+      path: `services.${String(name)}`,
       value: name,
     });
   }
@@ -194,6 +194,7 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
   if (svc.version !== undefined && !isVersion(svc.version)) {
     errors.push({
       code: 'INVALID_VERSION',
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- echoes whatever invalid value was given
       message: `Invalid version '${String(svc.version)}' for service '${name}'. Must be a valid Docker image tag.`,
       path: `services.${name}.version`,
       value: svc.version,
@@ -203,6 +204,7 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
   if (svc.image !== undefined && !isDockerImage(svc.image)) {
     errors.push({
       code: 'INVALID_IMAGE',
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- echoes whatever invalid value was given
       message: `Invalid image '${String(svc.image)}' for service '${name}'. Must be a Docker image reference such as 'elasticsearch:8.11.0'.`,
       path: `services.${name}.image`,
       value: svc.image,
@@ -256,7 +258,7 @@ function validateOutputConfig(config: NonNullable<DockcraftConfig['output']>): V
       code: 'INVALID_OUTPUT_DIR',
       message: 'output.dir must be a non-empty path.',
       path: 'output.dir',
-      value: config.dir as unknown,
+      value: config.dir,
     });
   }
 
@@ -267,7 +269,7 @@ function validateOutputConfig(config: NonNullable<DockcraftConfig['output']>): V
           code: 'INVALID_OUTPUT_FILE',
           message: `Invalid output file '${String(file)}'. Must be one of: ${VALID_OUTPUT_FILES.join(', ')}.`,
           path: 'output.files',
-          value: file as unknown,
+          value: file,
         });
       }
     }
@@ -335,7 +337,7 @@ export function validateResolvedConfig(config: ResolvedConfig): ValidationResult
           code: 'PORT_CONFLICT',
           message: `Host port ${port} of service '${serviceName}' is already published by '${owner}'.`,
           path: `services.${serviceName}.port`,
-          value: port as unknown,
+          value: port,
         });
       } else {
         usedPorts.set(port, serviceName);

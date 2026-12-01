@@ -77,6 +77,7 @@ function inlineValue(value: unknown): string {
     return '{}';
   }
   // bigint, symbol, function: emit their string form as a quoted scalar
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- see above: bigint, symbol and function values
   return JSON.stringify(String(value));
 }
 

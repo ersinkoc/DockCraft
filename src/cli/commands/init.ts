@@ -55,7 +55,7 @@ export async function init(args: ParsedArgs): Promise<void> {
   const name = getOption(args, 'name') || await ask('Project name', defaultProjectName(process.cwd()));
   if (!isProjectName(name)) {
     throw new Error(
-      `Invalid project name '${name}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`
+      `Invalid project name '${String(name)}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`
     );
   }
 

@@ -115,6 +115,7 @@ export async function loadConfig(
     } else if (/Cannot use import statement outside a module|Unexpected token 'export'/.test(message)) {
       hint = ' (the file uses ES module syntax in a CommonJS package; rename it to .mts / .mjs)';
     }
+    // eslint-disable-next-line preserve-caught-error -- 1.x error shape: the cause is in the message
     throw new Error(`Failed to load config from ${String(configPath)}: ${message}${hint}`);
   }
 

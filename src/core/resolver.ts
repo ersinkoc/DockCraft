@@ -47,7 +47,7 @@ export function mergePreset(
       app: preset.app ?? {},
       services: preset.services ?? {},
       output: preset.output ?? {},
-    } as Partial<DockcraftConfig>,
+    },
     config
   );
 

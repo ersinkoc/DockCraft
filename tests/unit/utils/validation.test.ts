@@ -34,8 +34,8 @@ describe('validation', () => {
     });
 
     it('rejects non-numbers', () => {
-      expect(isPort('80' as unknown as number)).toBe(false);
-      expect(isPort(null as unknown as number)).toBe(false);
+      expect(isPort('80')).toBe(false);
+      expect(isPort(null)).toBe(false);
       expect(isPort(undefined as unknown as number)).toBe(false);
     });
   });
@@ -67,8 +67,8 @@ describe('validation', () => {
     });
 
     it('rejects non-strings', () => {
-      expect(isServiceName(123 as unknown as string)).toBe(false);
-      expect(isServiceName(null as unknown as string)).toBe(false);
+      expect(isServiceName(123)).toBe(false);
+      expect(isServiceName(null)).toBe(false);
     });
   });
 
@@ -126,7 +126,7 @@ describe('validation', () => {
     });
 
     it('rejects non-strings', () => {
-      expect(isVersion(123 as unknown as string)).toBe(false);
+      expect(isVersion(123)).toBe(false);
     });
   });
 

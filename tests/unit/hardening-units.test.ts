@@ -67,7 +67,7 @@ describe('yaml', () => {
     expect(parsed.n.slice(1)).toEqual([Infinity, -Infinity]);
     expect(parsed.u).toEqual({});
     expect(yamlScalar('10s')).toBe('10s');
-    expect(toYaml(10n as unknown)).toBe('"10"');
+    expect(toYaml(10n)).toBe('"10"');
   });
 });
 

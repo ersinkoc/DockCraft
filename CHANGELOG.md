@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- `"sideEffects": false` is declared, so bundlers can drop unused exports. Importing
+  the library has no side effects (the CLI is a separate `bin` file).
+
+### Internal
+- Tooling: adopted oxog-standard. Lint is ESLint 10 with typescript-eslint
+  recommended-type-checked; managed CI (Node 18 to 26) and Trusted Publishing release
+  workflow; packed-archive checks with publint and Are The Types Wrong.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

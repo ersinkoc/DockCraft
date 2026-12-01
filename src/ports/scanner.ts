@@ -112,6 +112,7 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
       }
       throw new PortConflictError(preferred);
 
+    // @ts-expect-error -- TS7029: the fall-through to 'auto' (no range given) is intended
     case 'range':
       // Find available in range
       if (range) {
@@ -123,7 +124,6 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
         throw new NoPortAvailableError([start, end]);
       }
       // Fall through to auto if no range specified
-
     case 'auto':
     default: {
       // Find next available starting from preferred

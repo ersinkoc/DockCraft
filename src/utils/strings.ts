@@ -19,7 +19,7 @@ export function kebabCase(str: string): string {
  */
 export function camelCase(str: string): string {
   return str
-    .replace(/[-_\s]+(.)?/g, (_, char) => (char ? char.toUpperCase() : ''))
+    .replace(/[-_\s]+(.)?/g, (_: string, char: string | undefined) => (char ? char.toUpperCase() : ''))
     .replace(/^[A-Z]/, (char) => char.toLowerCase());
 }
 
