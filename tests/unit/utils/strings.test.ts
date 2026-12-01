@@ -40,6 +40,11 @@ describe('strings', () => {
   });
 
   describe('camelCase', () => {
+    it('lowercases a leading capital', () => {
+      expect(camelCase('Hello-world')).toBe('helloWorld');
+      expect(camelCase('FooBar')).toBe('fooBar');
+    });
+
     it('converts kebab-case to camelCase', () => {
       expect(camelCase('hello-world')).toBe('helloWorld');
       expect(camelCase('foo-bar-baz')).toBe('fooBarBaz');
