@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Changed
 - `"sideEffects": false` is declared, so bundlers can drop unused exports. Importing
   the library has no side effects (the CLI is a separate `bin` file).
@@ -226,6 +228,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.2.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.2.0
 [1.1.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.0.0
