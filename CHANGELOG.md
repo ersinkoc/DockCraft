@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- README examples are run by the test suite (`tests/readme/readme-examples.test.ts`): config
+  fragments are type-checked inside `defineConfig()` and generated with, ports are probed against
+  an in-memory port table and files are written to a temporary directory; the test fails when a
+  README example changes without it.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed
