@@ -6,14 +6,27 @@ import type { ResolvedConfig, GeneratorContext } from '../types.js';
 import { nodeHealthcheckScript } from './healthcheck.js';
 
 /**
+ * Shell builtins and keywords: in exec form Docker would try to run them as
+ * programs, which do not exist (`exec node server.js`, `cd dist && ...`).
+ */
+const SHELL_BUILTINS = new Set([
+  '.', ':', '!', 'alias', 'bg', 'break', 'case', 'cd', 'command', 'continue', 'eval', 'exec', 'exit',
+  'export', 'fg', 'for', 'if', 'jobs', 'read', 'readonly', 'return', 'set', 'shift', 'source', 'time',
+  'times', 'trap', 'ulimit', 'umask', 'unalias', 'unset', 'until', 'wait', 'while',
+]);
+
+/**
  * Render the start command as a Dockerfile CMD instruction.
  * Simple commands (`npm start`, `node dist/index.js`) use the exec (JSON)
  * form so the process receives signals directly; anything that needs a shell
- * (quotes, pipes, `&&`, variables) uses the shell form.
+ * (quotes, pipes, `&&`, variables, `VAR=value` prefixes, builtins such as
+ * `exec` or `cd`) uses the shell form.
  */
 export function dockerCmd(command: string): string {
   const words = command.trim().split(/\s+/);
-  if (words.every((word) => /^[\w@%+=:,./-]+$/.test(word))) {
+  const first = words[0] ?? '';
+  const needsShell = SHELL_BUILTINS.has(first) || /^[A-Za-z_]\w*=/.test(first);
+  if (!needsShell && words.every((word) => /^[\w@%+=:,./-]+$/.test(word))) {
     return `CMD ${JSON.stringify(words).replace(/","/g, '", "')}`;
   }
   return `CMD ${command.trim()}`;

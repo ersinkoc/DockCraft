@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`app.command` with a `VAR=value` prefix or a shell builtin produced a CMD
+  that could not start.** `NODE_OPTIONS=--max-old-space-size=4096 node dist/index.js`,
+  `exec node server.js` or `cd dist ...` were written in exec (JSON) form, where
+  Docker runs the first word as a program and no shell is involved. Such commands
+  now use the shell form; plain commands keep the exec form.
+- **`.env.example` values containing a single quote and a `$` were interpolated by
+  Compose.** They are double-quoted, and `$` was not escaped, so a password such as
+  `it's$ecret` was read as `it's` plus the (empty) variable `ecret`. `$` is now
+  written as `\$` inside double quotes.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed

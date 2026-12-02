@@ -42,6 +42,11 @@ describe('envValue', () => {
     expect(envValue('b\\s "q"\r\'')).toBe('"b\\\\s \\"q\\"\\r\'"');
   });
 
+  it('escapes $ in double-quoted values so Compose does not interpolate it', () => {
+    expect(envValue("it's$HOME")).toBe('"it\'s\\$HOME"');
+    expect(envValue("x'\n${Y}")).toBe('"x\'\\n\\${Y}"');
+  });
+
   it('cannot inject extra variables through a newline', () => {
     const line = `PASSWORD=${envValue('x\nINJECTED=1')}`;
     expect(line.split('\n')).toHaveLength(1);
@@ -76,6 +81,15 @@ describe('small helpers', () => {
     expect(dockerCmd('npm start')).toBe('CMD ["npm", "start"]');
     expect(dockerCmd('node dist/index.js --port=3000')).toBe('CMD ["node", "dist/index.js", "--port=3000"]');
     expect(dockerCmd('sh -c "echo $HOME"')).toBe('CMD sh -c "echo $HOME"');
+  });
+
+  it('dockerCmd uses the shell form for VAR=value prefixes and shell builtins', () => {
+    // In exec form Docker runs the first word as a program: `NODE_OPTIONS=...`, `exec`, `cd` are not.
+    for (const command of ['NODE_OPTIONS=--max-old-space-size=4096 node dist/index.js', 'exec node server.js', 'cd dist', 'ulimit -n 4096']) {
+      expect(dockerCmd(command)).toBe(`CMD ${command}`);
+    }
+    expect(dockerCmd('node --max-old-space-size=4096 dist/index.js')).toBe('CMD ["node", "--max-old-space-size=4096", "dist/index.js"]');
+    expect(dockerCmd('executor run')).toBe('CMD ["executor", "run"]');
   });
 
   it('composeLiteral escapes every $', () => {

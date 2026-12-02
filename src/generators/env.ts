@@ -12,7 +12,7 @@ const BUILT_IN_SERVICES = new Set(['postgres', 'mysql', 'mongo', 'redis']);
  * Plain values are written as-is; values with whitespace, quotes, `#`, `$`
  * or other special characters are single-quoted (taken literally, no
  * interpolation); values that contain a single quote or a line break are
- * double-quoted with `\\`, `"`, `\n` and `\r` escaped.
+ * double-quoted with `\\`, `"`, `$`, `\n` and `\r` escaped.
  */
 export function envValue(value: string): string {
   if (/^[\w@%+=:,./?&-]*$/.test(value)) {
@@ -24,6 +24,7 @@ export function envValue(value: string): string {
   const escaped = value
     .replace(/\\/g, '\\\\')
     .replace(/"/g, '\\"')
+    .replace(/\$/g, '\\$')
     .replace(/\n/g, '\\n')
     .replace(/\r/g, '\\r');
   return `"${escaped}"`;
