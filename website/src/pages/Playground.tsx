@@ -181,7 +181,7 @@ export function Playground() {
                 <Badge variant="docker">Interactive</Badge>
               </div>
               <p className="text-[var(--color-text-secondary)] max-w-xl">
-                Edit the configuration and see the files @oxog/dockcraft 1.1.1 generates, produced in your browser by the package's own generator (dry run). Download individual files or all at once.
+                Edit the configuration and see the files @oxog/dockcraft 1.3.0 generates, produced in your browser by the package's own generator (dry run). Download individual files or all at once.
               </p>
             </div>
             <div className="flex items-center gap-3">

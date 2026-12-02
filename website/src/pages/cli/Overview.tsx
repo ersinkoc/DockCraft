@@ -12,7 +12,7 @@ npx @oxog/dockcraft`;
 const helpOutput = `@oxog/dockcraft - Zero-Dependency Docker Orchestration Toolkit
 
 VERSION:
-  1.1.1
+  1.3.0
 
 USAGE:
   dockcraft <command> [options]

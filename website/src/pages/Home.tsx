@@ -201,7 +201,7 @@ export function Home() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-8 animate-fadeInDown">
               <Sparkles size={14} className="text-[var(--color-warning-light)]" />
               <span className="text-sm text-[var(--color-text-secondary)]">
-                @oxog/dockcraft v1.1.1
+                @oxog/dockcraft v1.3.0
               </span>
               <Badge variant="docker">New</Badge>
             </div>
