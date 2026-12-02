@@ -25,7 +25,9 @@ export function composeLiteral(value: string): string {
  * root (where package.json is) and `dockerfile` (relative to the context) to
  * the generated Dockerfile.
  */
-export function composeBuild(outputDir: string | undefined): string | { context: string; dockerfile: string } {
+export function composeBuild(
+  outputDir: string | undefined
+): string | { context: string; dockerfile: string } {
   const subdir = outputSubdir(outputDir);
   if (subdir === undefined) {
     return '.';
@@ -36,10 +38,7 @@ export function composeBuild(outputDir: string | undefined): string | { context:
 /**
  * Generate docker-compose.yml content
  */
-export function generateCompose(
-  config: ResolvedConfig,
-  _context: GeneratorContext
-): string {
+export function generateCompose(config: ResolvedConfig, _context: GeneratorContext): string {
   const { app, services } = config;
 
   const appService: Record<string, unknown> = {
@@ -91,7 +90,8 @@ export function hasDatabaseUrlAlias(config: ResolvedConfig): boolean {
   return (
     config.services.postgres !== undefined &&
     !Object.entries(config.services).some(
-      ([name, service]) => Boolean(service.connectionString) && connectionStringVar(name) === 'DATABASE_URL'
+      ([name, service]) =>
+        Boolean(service.connectionString) && connectionStringVar(name) === 'DATABASE_URL'
     )
   );
 }

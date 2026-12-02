@@ -171,7 +171,10 @@ export function getBooleanFlag(args: ParsedArgs, flag: string): boolean {
 export function parseList(args: ParsedArgs, option: string): string[] {
   const value = getOption(args, option);
   if (!value) return [];
-  return value.split(',').map((s) => s.trim()).filter(Boolean);
+  return value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /**

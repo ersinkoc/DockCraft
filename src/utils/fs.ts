@@ -24,11 +24,7 @@ export async function ensureDir(path: string): Promise<void> {
  * Write a file atomically (write to temp, then rename).
  * Rejects with a FileWriteError (its `cause` is the file system error).
  */
-export async function writeFile(
-  filePath: string,
-  content: string,
-  mode?: number
-): Promise<void> {
+export async function writeFile(filePath: string, content: string, mode?: number): Promise<void> {
   try {
     await writeFileAtomic(filePath, content, mode);
   } catch (error) {
@@ -36,7 +32,11 @@ export async function writeFile(
   }
 }
 
-async function writeFileAtomic(filePath: string, content: string, mode: number | undefined): Promise<void> {
+async function writeFileAtomic(
+  filePath: string,
+  content: string,
+  mode: number | undefined
+): Promise<void> {
   const dir = dirname(filePath);
   await ensureDir(dir);
 

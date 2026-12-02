@@ -27,12 +27,14 @@ const VALID_OUTPUT_FILES = ['dockerfile', 'compose', 'dockerignore', 'env', 'scr
  */
 function validateProjectName(name: unknown): ValidationErrorItem[] {
   if (isProjectName(name)) return [];
-  return [{
-    code: 'INVALID_NAME',
-    message: `Invalid project name '${String(name)}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`,
-    path: 'name',
-    value: name,
-  }];
+  return [
+    {
+      code: 'INVALID_NAME',
+      message: `Invalid project name '${String(name)}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`,
+      path: 'name',
+      value: name,
+    },
+  ];
 }
 
 /**
@@ -41,7 +43,9 @@ function validateProjectName(name: unknown): ValidationErrorItem[] {
 function validateStringList(value: unknown, path: string): ValidationErrorItem[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
-    return [{ code: 'INVALID_TYPE', message: `'${path}' must be an array of strings.`, path, value }];
+    return [
+      { code: 'INVALID_TYPE', message: `'${path}' must be an array of strings.`, path, value },
+    ];
   }
   return value
     .filter((item) => !isSingleLine(item) || item === '')
@@ -120,7 +124,12 @@ function validateAppConfig(config: NonNullable<DockcraftConfig['app']>): Validat
   // Validate environment variable names
   if (config.env !== undefined) {
     if (!Array.isArray(config.env)) {
-      errors.push({ code: 'INVALID_TYPE', message: `'app.env' must be an array of variable names.`, path: 'app.env', value: config.env });
+      errors.push({
+        code: 'INVALID_TYPE',
+        message: `'app.env' must be an array of variable names.`,
+        path: 'app.env',
+        value: config.env,
+      });
     } else {
       for (const envVar of config.env) {
         if (!isEnvVarName(envVar)) {
@@ -153,12 +162,14 @@ function validateServicePort(name: string, port: unknown): ValidationErrorItem[]
     }
   }
 
-  return [{
-    code: 'INVALID_PORT',
-    message: `Invalid port configuration for service '${name}'. Must be a port number (1-65535), 'auto', or a range { start, end } with start <= end.`,
-    path: `services.${name}.port`,
-    value: port,
-  }];
+  return [
+    {
+      code: 'INVALID_PORT',
+      message: `Invalid port configuration for service '${name}'. Must be a port number (1-65535), 'auto', or a range { start, end } with start <= end.`,
+      path: `services.${name}.port`,
+      value: port,
+    },
+  ];
 }
 
 /**
@@ -215,7 +226,12 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
 
   if (svc.env !== undefined) {
     if (typeof svc.env !== 'object' || svc.env === null || Array.isArray(svc.env)) {
-      errors.push({ code: 'INVALID_TYPE', message: `'services.${name}.env' must be an object of strings.`, path: `services.${name}.env`, value: svc.env });
+      errors.push({
+        code: 'INVALID_TYPE',
+        message: `'services.${name}.env' must be an object of strings.`,
+        path: `services.${name}.env`,
+        value: svc.env,
+      });
     } else {
       for (const [key, value] of Object.entries(svc.env)) {
         if (key === '' || /[=\s]/.test(key) || typeof value !== 'string') {
@@ -230,7 +246,14 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
     }
   }
 
-  for (const key of ['user', 'password', 'database', 'rootPassword', 'command', 'healthcheck'] as const) {
+  for (const key of [
+    'user',
+    'password',
+    'database',
+    'rootPassword',
+    'command',
+    'healthcheck',
+  ] as const) {
     const value = svc[key];
     if (value !== undefined && typeof value !== 'string') {
       errors.push({
@@ -250,10 +273,15 @@ function validateServiceConfig(name: string, config: unknown): ValidationErrorIt
 /**
  * Validate output configuration
  */
-function validateOutputConfig(config: NonNullable<DockcraftConfig['output']>): ValidationErrorItem[] {
+function validateOutputConfig(
+  config: NonNullable<DockcraftConfig['output']>
+): ValidationErrorItem[] {
   const errors: ValidationErrorItem[] = [];
 
-  if (config.dir !== undefined && (typeof config.dir !== 'string' || config.dir === '' || config.dir.includes('\0'))) {
+  if (
+    config.dir !== undefined &&
+    (typeof config.dir !== 'string' || config.dir === '' || config.dir.includes('\0'))
+  ) {
     errors.push({
       code: 'INVALID_OUTPUT_DIR',
       message: 'output.dir must be a non-empty path.',
@@ -287,7 +315,9 @@ export function validateConfig(config: DockcraftConfig): ValidationResult {
   if (typeof config !== 'object' || config === null) {
     return {
       valid: false,
-      errors: [{ code: 'INVALID_CONFIG', message: 'Configuration must be an object.', value: config }],
+      errors: [
+        { code: 'INVALID_CONFIG', message: 'Configuration must be an object.', value: config },
+      ],
     };
   }
 
@@ -329,7 +359,10 @@ export function validateResolvedConfig(config: ResolvedConfig): ValidationResult
   usedPorts.set(config.app.port, 'app');
 
   for (const [serviceName, serviceConfig] of Object.entries(config.services)) {
-    const published = [serviceConfig.hostPort ?? serviceConfig.port, ...(serviceConfig.ports ?? [])];
+    const published = [
+      serviceConfig.hostPort ?? serviceConfig.port,
+      ...(serviceConfig.ports ?? []),
+    ];
     for (const port of published) {
       const owner = usedPorts.get(port);
       if (owner !== undefined) {

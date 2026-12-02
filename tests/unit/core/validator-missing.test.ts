@@ -128,7 +128,7 @@ describe('Validator missing coverage', () => {
       };
       const result = validateConfig(config);
       expect(result.valid).toBe(false);
-      const versionError = result.errors.find(e => e.code === 'INVALID_VERSION');
+      const versionError = result.errors.find((e) => e.code === 'INVALID_VERSION');
       expect(versionError).toBeDefined();
       expect(versionError?.path).toBe('services.postgres.version');
     });
@@ -147,7 +147,7 @@ describe('Validator missing coverage', () => {
       };
       const result = validateConfig(config);
       expect(result.valid).toBe(false);
-      const portError = result.errors.find(e => e.code === 'INVALID_PORT');
+      const portError = result.errors.find((e) => e.code === 'INVALID_PORT');
       expect(portError).toBeDefined();
       expect(portError?.path).toBe('services.postgres.port');
     });

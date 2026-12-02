@@ -13,10 +13,7 @@ const MAX_PORT = 65535;
  */
 export function isPort(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= MIN_PORT &&
-    value <= MAX_PORT
+    typeof value === 'number' && Number.isInteger(value) && value >= MIN_PORT && value <= MAX_PORT
   );
 }
 

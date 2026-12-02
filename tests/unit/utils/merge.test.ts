@@ -14,10 +14,7 @@ describe('merge', () => {
     });
 
     it('recursively merges nested objects', () => {
-      const result = deepMerge<any>(
-        { a: { b: 1, c: 2 } },
-        { a: { c: 3, d: 4 } }
-      );
+      const result = deepMerge<any>({ a: { b: 1, c: 2 } }, { a: { c: 3, d: 4 } });
       expect(result).toEqual({ a: { b: 1, c: 3, d: 4 } });
     });
 

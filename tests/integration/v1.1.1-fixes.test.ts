@@ -39,7 +39,10 @@ async function files(config: DockcraftConfig): Promise<Map<string, string>> {
 }
 
 /** Names of the `*_URL` variables in the app container and in .env.example */
-function urlVariables(generated: Map<string, string>): { container: string[]; envExample: string[] } {
+function urlVariables(generated: Map<string, string>): {
+  container: string[];
+  envExample: string[];
+} {
   const doc = parse(generated.get('docker-compose.yml') ?? '') as Compose;
   const container = (doc.services.app?.environment ?? [])
     .map((entry) => entry.split('=')[0] ?? '')
@@ -74,16 +77,29 @@ describe('1.1.0 regressions', () => {
 
   describe('output.dir: build context and ignore file', () => {
     it('points the build context back to the project root', async () => {
-      const generated = await files({ name: 'x', app: { port: 3000 }, output: { dir: './docker' } });
+      const generated = await files({
+        name: 'x',
+        app: { port: 3000 },
+        output: { dir: './docker' },
+      });
       const doc = parse(generated.get('docker-compose.yml') ?? '') as Compose;
       // 1.1.0 wrote "build: ." which Compose resolves to ./docker (no package.json there)
       expect(doc.services.app?.build).toEqual({ context: '..', dockerfile: 'docker/Dockerfile' });
     });
 
     it('handles nested, unnormalized and absolute output dirs', async () => {
-      expect(composeBuild('deploy/docker/')).toEqual({ context: '../..', dockerfile: 'deploy/docker/Dockerfile' });
-      expect(composeBuild('./a/../docker')).toEqual({ context: '..', dockerfile: 'docker/Dockerfile' });
-      expect(composeBuild(join(process.cwd(), 'docker'))).toEqual({ context: '..', dockerfile: 'docker/Dockerfile' });
+      expect(composeBuild('deploy/docker/')).toEqual({
+        context: '../..',
+        dockerfile: 'deploy/docker/Dockerfile',
+      });
+      expect(composeBuild('./a/../docker')).toEqual({
+        context: '..',
+        dockerfile: 'docker/Dockerfile',
+      });
+      expect(composeBuild(join(process.cwd(), 'docker'))).toEqual({
+        context: '..',
+        dockerfile: 'docker/Dockerfile',
+      });
       for (const root of [undefined, '', '.', './', process.cwd()]) {
         expect(composeBuild(root)).toBe('.');
       }
@@ -108,16 +124,27 @@ describe('1.1.0 regressions', () => {
       expect(generated.has('.dockerignore')).toBe(false);
       const ignore = generated.get('Dockerfile.dockerignore') ?? '';
       expect(ignore).toContain('node_modules/');
-      for (const pattern of ['docker/Dockerfile', 'docker/docker-compose.yml', 'docker/.env', 'docker/.env.*']) {
+      for (const pattern of [
+        'docker/Dockerfile',
+        'docker/docker-compose.yml',
+        'docker/.env',
+        'docker/.env.*',
+      ]) {
         expect(ignore.split('\n')).toContain(pattern);
       }
-      expect((await files({ name: 'x', app: { port: 3000 }, output: { dir: '../elsewhere' } })).get('.dockerignore'))
-        .not.toContain('elsewhere');
+      expect(
+        (await files({ name: 'x', app: { port: 3000 }, output: { dir: '../elsewhere' } })).get(
+          '.dockerignore'
+        )
+      ).not.toContain('elsewhere');
     });
 
     it('writes the files into the output dir (CLI --output)', async () => {
       dir = mkdtempSync(join(tmpdir(), 'dockcraft-out-'));
-      writeFileSync(join(dir, 'dockcraft.config.mjs'), "export default { name: 'x', app: { port: 3000 } };\n");
+      writeFileSync(
+        join(dir, 'dockcraft.config.mjs'),
+        "export default { name: 'x', app: { port: 3000 } };\n"
+      );
       const cwd = process.cwd();
       process.chdir(dir);
       try {
@@ -128,8 +155,15 @@ describe('1.1.0 regressions', () => {
         process.chdir(cwd);
       }
       const out = join(dir, 'docker');
-      expect(readdirSync(out).sort()).toEqual(['.env.example', 'Dockerfile', 'Dockerfile.dockerignore', 'docker-compose.yml']);
-      expect(parse(readFileSync(join(out, 'docker-compose.yml'), 'utf8')).services.app.build).toEqual({
+      expect(readdirSync(out).sort()).toEqual([
+        '.env.example',
+        'Dockerfile',
+        'Dockerfile.dockerignore',
+        'docker-compose.yml',
+      ]);
+      expect(
+        parse(readFileSync(join(out, 'docker-compose.yml'), 'utf8')).services.app.build
+      ).toEqual({
         context: '..',
         dockerfile: 'docker/Dockerfile',
       });
@@ -137,7 +171,9 @@ describe('1.1.0 regressions', () => {
   });
 
   it('does not emit the obsolete top-level "version"', async () => {
-    const doc = parse((await files({ name: 'x', app: { port: 3000 } })).get('docker-compose.yml') ?? '') as Compose;
+    const doc = parse(
+      (await files({ name: 'x', app: { port: 3000 } })).get('docker-compose.yml') ?? ''
+    ) as Compose;
     expect(doc.version).toBeUndefined();
   });
 
@@ -150,9 +186,17 @@ describe('1.1.0 regressions', () => {
       });
       const { container, envExample } = urlVariables(generated);
       // 1.1.0: container had POSTGRES_URL, .env.example had DATABASE_URL
-      expect(container).toEqual(['DATABASE_URL', 'MONGO_URL', 'MYSQL_URL', 'POSTGRES_URL', 'REDIS_URL']);
+      expect(container).toEqual([
+        'DATABASE_URL',
+        'MONGO_URL',
+        'MYSQL_URL',
+        'POSTGRES_URL',
+        'REDIS_URL',
+      ]);
       expect(envExample).toEqual(container);
-      const env = (parse(generated.get('docker-compose.yml') ?? '') as Compose).services.app?.environment ?? [];
+      const env =
+        (parse(generated.get('docker-compose.yml') ?? '') as Compose).services.app?.environment ??
+        [];
       expect(env).toContain('DATABASE_URL=postgres://postgres:postgres@postgres:5432/x');
       expect(env).toContain('POSTGRES_URL=postgres://postgres:postgres@postgres:5432/x');
     });
@@ -183,11 +227,16 @@ describe('1.1.0 regressions', () => {
     it('PortConflictError for a busy fixed port', async () => {
       const { server, port } = await listen();
       try {
-        const error = await resolvePort({ preferred: port, strategy: 'fixed' }).catch((e: unknown) => e);
+        const error = await resolvePort({ preferred: port, strategy: 'fixed' }).catch(
+          (e: unknown) => e
+        );
         expect(error).toBeInstanceOf(PortConflictError);
         expect(error).toBeInstanceOf(DockcraftError);
         expect(error).toBeInstanceOf(Error);
-        expect(error).toMatchObject({ code: 'PORT_CONFLICT', message: `Port ${port} is already in use` });
+        expect(error).toMatchObject({
+          code: 'PORT_CONFLICT',
+          message: `Port ${port} is already in use`,
+        });
       } finally {
         server.close();
       }
@@ -196,14 +245,23 @@ describe('1.1.0 regressions', () => {
     it('NoPortAvailableError for an exhausted range or search', async () => {
       const { server, port } = await listen();
       try {
-        const range = await resolvePort({ preferred: port, strategy: 'range', range: [port, port] }).catch((e: unknown) => e);
+        const range = await resolvePort({
+          preferred: port,
+          strategy: 'range',
+          range: [port, port],
+        }).catch((e: unknown) => e);
         expect(range).toBeInstanceOf(NoPortAvailableError);
-        expect(range).toMatchObject({ code: 'NO_PORT_AVAILABLE', message: `No available port in range ${port}-${port}` });
+        expect(range).toMatchObject({
+          code: 'NO_PORT_AVAILABLE',
+          message: `No available port in range ${port}-${port}`,
+        });
       } finally {
         server.close();
       }
       // auto: nothing to scan above 65535
-      const auto = await resolvePort({ preferred: 65536, strategy: 'auto' }).catch((e: unknown) => e);
+      const auto = await resolvePort({ preferred: 65536, strategy: 'auto' }).catch(
+        (e: unknown) => e
+      );
       expect(auto).toBeInstanceOf(NoPortAvailableError);
       expect(auto).toBeInstanceOf(Error);
     });
@@ -220,7 +278,11 @@ describe('1.1.0 regressions', () => {
       expect((error as FileWriteError).cause).toMatchObject({ code: expect.any(String) });
 
       await expect(
-        dockcraft({ name: 'x', app: { port: 3000 }, output: { dir: join(dir, 'out'), files: ['env'] } })
+        dockcraft({
+          name: 'x',
+          app: { port: 3000 },
+          output: { dir: join(dir, 'out'), files: ['env'] },
+        })
       ).rejects.toBeInstanceOf(FileWriteError);
     });
   });
@@ -248,7 +310,17 @@ describe('1.1.0 regressions', () => {
       expect(readdirSync(dir)).toEqual([]);
 
       // Every value given as an option: nothing to ask
-      const full = await runCli(['init', '--name', 'demo', '--port', '3000', '--output', dir, '--preset', 'node-minimal']);
+      const full = await runCli([
+        'init',
+        '--name',
+        'demo',
+        '--port',
+        '3000',
+        '--output',
+        dir,
+        '--preset',
+        'node-minimal',
+      ]);
       expect(full.code).toBe(0);
       // -y still works without a terminal
       expect((await runCli(['init', '-y', '--force', '--output', dir])).code).toBe(0);
@@ -259,7 +331,17 @@ describe('1.1.0 regressions', () => {
       dir = mkdtempSync(join(tmpdir(), 'dockcraft-init-'));
       restoreTTY = setStdinTTY(false);
       // --services skips the services prompt; the preset prompt is still needed
-      const result = await runCli(['init', '--name', 'demo', '--port', '3000', '--output', dir, '--services', 'redis']);
+      const result = await runCli([
+        'init',
+        '--name',
+        'demo',
+        '--port',
+        '3000',
+        '--output',
+        dir,
+        '--services',
+        'redis',
+      ]);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain('Cannot ask "Use a preset?"');
     });

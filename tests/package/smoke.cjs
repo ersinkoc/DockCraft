@@ -6,7 +6,10 @@ assert.ok(listPresets().includes('express-postgres'));
 
 dockcraft({ name: 'cjs-app', services: { mongo: {} } }, { dryRun: true })
   .then((result) => {
-    assert.match(result.files.get('.env.example'), /MONGO_URL=mongodb:\/\/mongo:mongo@mongo:27017\/cjs-app\?authSource=admin/);
+    assert.match(
+      result.files.get('.env.example'),
+      /MONGO_URL=mongodb:\/\/mongo:mongo@mongo:27017\/cjs-app\?authSource=admin/
+    );
     return dockcraft({ name: 'cjs-app', preset: 'nope' }, { dryRun: true }).then(
       () => assert.fail('expected PresetNotFoundError'),
       (err) => assert.ok(err instanceof PresetNotFoundError)

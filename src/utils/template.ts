@@ -10,10 +10,7 @@
  * template('Hello {name}!', { name: 'World' })
  * // => 'Hello World!'
  */
-export function template(
-  str: string,
-  vars: Record<string, unknown>
-): string {
+export function template(str: string, vars: Record<string, unknown>): string {
   return str.replace(/\{(\w+)\}/g, (match: string, key: string) => {
     const value = vars[key];
     // Keep placeholder if key is undefined
@@ -37,10 +34,7 @@ export function template(
  * templateDeep('{user.name}', { user: { name: 'John' } })
  * // => 'John'
  */
-export function templateDeep(
-  str: string,
-  vars: Record<string, unknown>
-): string {
+export function templateDeep(str: string, vars: Record<string, unknown>): string {
   return str.replace(/\{([\w.]+)\}/g, (match: string, path: string) => {
     const value = getNestedValue(vars, path);
     // Keep placeholder if value is undefined
@@ -82,10 +76,7 @@ function getNestedValue(obj: unknown, path: string): unknown {
  *   How are you?
  * `
  */
-export function multiline(
-  strings: TemplateStringsArray,
-  ...values: unknown[]
-): string {
+export function multiline(strings: TemplateStringsArray, ...values: unknown[]): string {
   let result = '';
   for (let i = 0; i < strings.length; i++) {
     result += strings[i];

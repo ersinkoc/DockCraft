@@ -30,11 +30,7 @@ const Colors = {
  * Check if colors are supported
  */
 function useColors(): boolean {
-  return (
-    process.env.NO_COLOR === undefined &&
-    process.stdout.isTTY &&
-    process.env.TERM !== 'dumb'
-  );
+  return process.env.NO_COLOR === undefined && process.stdout.isTTY && process.env.TERM !== 'dumb';
 }
 
 /**
@@ -98,16 +94,12 @@ export function subtitle(message: string): void {
 export function table(headers: string[], rows: string[][]): void {
   // Calculate column widths
   const widths = headers.map((h, i) => {
-    const maxRowWidth = rows.length > 0
-      ? Math.max(...rows.map((r) => (r[i] ?? '').length))
-      : 0;
+    const maxRowWidth = rows.length > 0 ? Math.max(...rows.map((r) => (r[i] ?? '').length)) : 0;
     return Math.max(h.length, maxRowWidth);
   });
 
   // Print header
-  const headerRow = headers
-    .map((h, i) => h.padEnd(widths[i] ?? 0))
-    .join(' | ');
+  const headerRow = headers.map((h, i) => h.padEnd(widths[i] ?? 0)).join(' | ');
   console.log(color(headerRow, Colors.bright));
 
   // Print separator
@@ -116,9 +108,7 @@ export function table(headers: string[], rows: string[][]): void {
 
   // Print rows
   for (const row of rows) {
-    const rowStr = headers
-      .map((_, i) => (row[i] ?? '').padEnd(widths[i] ?? 0))
-      .join(' | ');
+    const rowStr = headers.map((_, i) => (row[i] ?? '').padEnd(widths[i] ?? 0)).join(' | ');
     console.log(rowStr);
   }
 }

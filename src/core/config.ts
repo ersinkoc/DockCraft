@@ -24,9 +24,7 @@ const DEFAULT_APP_CONFIG: ResolvedAppConfig = {
 /**
  * Apply default values to application config
  */
-export function normalizeAppConfig(
-  config: DockcraftConfig['app'] = {}
-): ResolvedAppConfig {
+export function normalizeAppConfig(config: DockcraftConfig['app'] = {}): ResolvedAppConfig {
   return {
     port: typeof config.port === 'number' ? config.port : DEFAULT_APP_CONFIG.port,
     node: config.node ?? DEFAULT_APP_CONFIG.node,
@@ -111,8 +109,11 @@ export async function loadConfig(
     const code = (error as { code?: string }).code;
     let hint = '';
     if (code === 'ERR_UNKNOWN_FILE_EXTENSION') {
-      hint = ' (this Node.js version cannot load TypeScript files; use dockcraft.config.mjs or Node.js >= 22.18)';
-    } else if (/Cannot use import statement outside a module|Unexpected token 'export'/.test(message)) {
+      hint =
+        ' (this Node.js version cannot load TypeScript files; use dockcraft.config.mjs or Node.js >= 22.18)';
+    } else if (
+      /Cannot use import statement outside a module|Unexpected token 'export'/.test(message)
+    ) {
       hint = ' (the file uses ES module syntax in a CommonJS package; rename it to .mts / .mjs)';
     }
     // eslint-disable-next-line preserve-caught-error -- 1.x error shape: the cause is in the message

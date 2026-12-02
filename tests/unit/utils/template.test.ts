@@ -54,10 +54,12 @@ describe('template', () => {
     });
 
     it('handles mixed placeholders', () => {
-      expect(templateDeep('{name} is {user.age} years old', {
-        name: 'John',
-        user: { age: 30 }
-      })).toBe('John is 30 years old');
+      expect(
+        templateDeep('{name} is {user.age} years old', {
+          name: 'John',
+          user: { age: 30 },
+        })
+      ).toBe('John is 30 years old');
     });
   });
 });

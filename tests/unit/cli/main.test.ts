@@ -146,8 +146,18 @@ describe('dockcraft CLI', () => {
   describe('init', () => {
     it('writes a config that only uses literal values', async () => {
       const result = await runCli([
-        'init', '-y', '--name', 'demo', '--preset', 'express-postgres', '--port', '8080',
-        '--services', 'redis', '--output', dir,
+        'init',
+        '-y',
+        '--name',
+        'demo',
+        '--preset',
+        'express-postgres',
+        '--port',
+        '8080',
+        '--services',
+        'redis',
+        '--output',
+        dir,
       ]);
       expect(result.code).toBe(0);
       const content = readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8');
@@ -190,7 +200,9 @@ describe('dockcraft CLI', () => {
       vi.spyOn(process, 'cwd').mockReturnValue(join(dir, '2 My Project!'));
       const result = await runCli(['init', '-y', '--output', dir]);
       expect(result.code).toBe(0);
-      expect(readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8')).toContain('name: "My-Project-"');
+      expect(readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8')).toContain(
+        'name: "My-Project-"'
+      );
       expect(defaultProjectName('/tmp/123')).toBe('my-app');
     });
 
@@ -202,7 +214,16 @@ describe('dockcraft CLI', () => {
     });
 
     it('accepts port auto', async () => {
-      const result = await runCli(['init', '-y', '--name', 'demo', '--port', 'auto', '--output', dir]);
+      const result = await runCli([
+        'init',
+        '-y',
+        '--name',
+        'demo',
+        '--port',
+        'auto',
+        '--output',
+        dir,
+      ]);
       expect(result.code).toBe(0);
       expect(readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8')).toContain('port: "auto"');
     });
@@ -270,9 +291,19 @@ describe('dockcraft CLI', () => {
     });
 
     it('loads the TypeScript config written by init', async () => {
-      expect((await runCli(['init', '-y', '--name', 'demo', '--services', 'redis', '--output', dir])).code).toBe(0);
+      expect(
+        (await runCli(['init', '-y', '--name', 'demo', '--services', 'redis', '--output', dir]))
+          .code
+      ).toBe(0);
       const out = join(dir, 'out');
-      const result = await runCli(['generate', '--config', join(dir, 'dockcraft.config.mts'), '--output', out, '--dry-run']);
+      const result = await runCli([
+        'generate',
+        '--config',
+        join(dir, 'dockcraft.config.mts'),
+        '--output',
+        out,
+        '--dry-run',
+      ]);
       expect(result.code).toBe(0);
       expect(result.stdout).toContain('REDIS_URL=redis://redis:6379');
     });

@@ -21,7 +21,9 @@ export const INIT_SERVICES = ['postgres', 'mysql', 'mongo', 'redis'] as const;
  * Derive a valid project name from a directory name
  */
 export function defaultProjectName(dir: string): string {
-  const name = basename(dir).replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^[^a-zA-Z]+/, '');
+  const name = basename(dir)
+    .replace(/[^a-zA-Z0-9_-]/g, '-')
+    .replace(/^[^a-zA-Z]+/, '');
   return isProjectName(name) ? name : 'my-app';
 }
 
@@ -49,10 +51,13 @@ export async function init(args: ParsedArgs): Promise<void> {
   const interactive = <T>(question: string, ask: () => Promise<T>): Promise<T> =>
     process.stdin.isTTY ? ask() : Promise.reject(new Error(noTerminalMessage(question)));
   const ask = (question: string, defaultValue: string): Promise<string> =>
-    skipPrompts ? Promise.resolve(defaultValue) : interactive(question, () => prompt(question, defaultValue));
+    skipPrompts
+      ? Promise.resolve(defaultValue)
+      : interactive(question, () => prompt(question, defaultValue));
 
   // Get options or prompt
-  const name = getOption(args, 'name') || await ask('Project name', defaultProjectName(process.cwd()));
+  const name =
+    getOption(args, 'name') || (await ask('Project name', defaultProjectName(process.cwd())));
   if (!isProjectName(name)) {
     throw new Error(
       `Invalid project name '${String(name)}'. Must start with a letter and contain only letters, numbers, hyphens, and underscores.`
@@ -65,13 +70,13 @@ export async function init(args: ParsedArgs): Promise<void> {
     throw new Error(`Unknown preset '${preset}'. Available presets: ${presets.join(', ')}`);
   }
 
-  const portInput = getOption(args, 'port') || await ask('App port', '3000');
+  const portInput = getOption(args, 'port') || (await ask('App port', '3000'));
   const port = portInput === 'auto' ? 'auto' : /^\d+$/.test(portInput) ? Number(portInput) : NaN;
   if (port !== 'auto' && !isPort(port)) {
     throw new Error(`Invalid port '${portInput}'. Must be a number between 1-65535 or 'auto'.`);
   }
 
-  const outputDir = getOption(args, 'output') || await ask('Output directory', './');
+  const outputDir = getOption(args, 'output') || (await ask('Output directory', './'));
 
   info(`Creating config for "${name}"`);
 
@@ -95,7 +100,9 @@ export async function init(args: ParsedArgs): Promise<void> {
   }
   const unknown = selectedServices.filter((s) => !(INIT_SERVICES as readonly string[]).includes(s));
   if (unknown.length > 0) {
-    throw new Error(`Unknown service(s): ${unknown.join(', ')}. Available services: ${INIT_SERVICES.join(', ')}`);
+    throw new Error(
+      `Unknown service(s): ${unknown.join(', ')}. Available services: ${INIT_SERVICES.join(', ')}`
+    );
   }
 
   // Write config file (never silently replace an existing one). The .mts

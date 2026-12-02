@@ -23,14 +23,17 @@ import { REDIS_AUTH_COMMAND } from '../../src/core/resolver.js';
 import { isSafeOutputPath } from '../../src/core/dockcraft.js';
 
 type Compose = {
-  services: Record<string, {
-    image?: string;
-    ports?: string[];
-    environment?: Record<string, string> | string[];
-    volumes?: string[];
-    command?: string;
-    healthcheck?: { test: string[] };
-  }>;
+  services: Record<
+    string,
+    {
+      image?: string;
+      ports?: string[];
+      environment?: Record<string, string> | string[];
+      volumes?: string[];
+      command?: string;
+      healthcheck?: { test: string[] };
+    }
+  >;
   volumes: Record<string, unknown>;
 };
 
@@ -52,7 +55,11 @@ describe('1.0.0 regressions', () => {
 
   it('emits valid YAML for single-key maps (environment, volumes)', async () => {
     // 1.0.0 rendered "environment:       REDIS_PASSWORD: secret"
-    const doc = await compose({ name: 'x', app: { port: 3000 }, services: { redis: { password: 'secret' } } });
+    const doc = await compose({
+      name: 'x',
+      app: { port: 3000 },
+      services: { redis: { password: 'secret' } },
+    });
     expect(doc.services.redis?.environment).toMatchObject({ REDIS_PASSWORD: 'secret' });
     expect(Object.keys(doc.volumes)).toEqual(['redis_data']);
   });
@@ -72,7 +79,15 @@ describe('1.0.0 regressions', () => {
         es: {
           image: 'elasticsearch:8.11.0',
           port: 9200,
-          env: { 'discovery.type': 'single-node', FLAG: 'yes', OFF: 'off', LIST: 'a,b', NUM: '0x1F', T: '~', Q: '"q"' },
+          env: {
+            'discovery.type': 'single-node',
+            FLAG: 'yes',
+            OFF: 'off',
+            LIST: 'a,b',
+            NUM: '0x1F',
+            T: '~',
+            Q: '"q"',
+          },
         },
       },
     });
@@ -88,21 +103,35 @@ describe('1.0.0 regressions', () => {
   });
 
   it('escapes $ in passwords so Compose does not interpolate them', async () => {
-    const doc = await compose({ name: 'x', app: { port: 3000 }, services: { postgres: { password: 'p@ss/w$rd,x' } } });
-    expect((doc.services.postgres?.environment as Record<string, string>).POSTGRES_PASSWORD).toBe('p@ss/w$$rd,x');
+    const doc = await compose({
+      name: 'x',
+      app: { port: 3000 },
+      services: { postgres: { password: 'p@ss/w$rd,x' } },
+    });
+    expect((doc.services.postgres?.environment as Record<string, string>).POSTGRES_PASSWORD).toBe(
+      'p@ss/w$$rd,x'
+    );
     const appEnv = doc.services.app?.environment as string[];
     expect(appEnv).toContain('POSTGRES_PASSWORD=p@ss/w$$rd,x');
     // the URL is percent-encoded, so '@' and '/' in the password are safe
-    expect(appEnv).toContain('POSTGRES_URL=postgres://postgres:p%40ss%2Fw%24rd%2Cx@postgres:5432/x');
+    expect(appEnv).toContain(
+      'POSTGRES_URL=postgres://postgres:p%40ss%2Fw%24rd%2Cx@postgres:5432/x'
+    );
   });
 
   it('maps a custom host port to the default container port', async () => {
     // 1.0.0 published "5433:5433" although postgres listens on 5432
-    const files = await generate({ name: 'x', app: { port: 3000 }, services: { postgres: { port: 5433 } } });
+    const files = await generate({
+      name: 'x',
+      app: { port: 3000 },
+      services: { postgres: { port: 5433 } },
+    });
     const doc = parse(files.get('docker-compose.yml') ?? '') as Compose;
     expect(doc.services.postgres?.ports).toEqual(['5433:5432']);
     // containers talk to each other on the container port
-    expect(files.get('.env.example')).toContain('DATABASE_URL=postgres://postgres:postgres@postgres:5432/x');
+    expect(files.get('.env.example')).toContain(
+      'DATABASE_URL=postgres://postgres:postgres@postgres:5432/x'
+    );
     expect(files.get('.env.example')).toContain('POSTGRES_PORT=5432');
   });
 
@@ -114,18 +143,28 @@ describe('1.0.0 regressions', () => {
     });
     expect(doc.services.postgres?.image).toBe('postgres:16-alpine');
     expect(doc.services.redis?.image).toBe('redis:7-alpine');
-    const latest = await compose({ name: 'x', services: { redis: { version: 'latest' }, postgres: { version: 'alpine' } } });
+    const latest = await compose({
+      name: 'x',
+      services: { redis: { version: 'latest' }, postgres: { version: 'alpine' } },
+    });
     expect(latest.services.redis?.image).toBe('redis:alpine');
     expect(latest.services.postgres?.image).toBe('postgres:alpine');
   });
 
   it('enforces the Redis password (the official image ignores REDIS_PASSWORD)', async () => {
-    const files = await generate({ name: 'x', app: { port: 3000 }, services: { redis: { password: 'se cret$' } } });
+    const files = await generate({
+      name: 'x',
+      app: { port: 3000 },
+      services: { redis: { password: 'se cret$' } },
+    });
     const doc = parse(files.get('docker-compose.yml') ?? '') as Compose;
     const redis = doc.services.redis;
     expect(redis?.command).toBe(REDIS_AUTH_COMMAND);
     expect(redis?.command).toContain('--requirepass "$$REDIS_PASSWORD"');
-    expect(redis?.environment).toMatchObject({ REDIS_PASSWORD: 'se cret$$', REDISCLI_AUTH: 'se cret$$' });
+    expect(redis?.environment).toMatchObject({
+      REDIS_PASSWORD: 'se cret$$',
+      REDISCLI_AUTH: 'se cret$$',
+    });
     expect(doc.services.app?.environment).toContain('REDIS_URL=redis://:se%20cret%24@redis:6379');
     expect(files.get('.env.example')).toContain("REDIS_PASSWORD='se cret$'");
 
@@ -135,13 +174,18 @@ describe('1.0.0 regressions', () => {
   });
 
   it('keeps a user-provided Redis command', async () => {
-    const doc = await compose({ name: 'x', services: { redis: { password: 'p', command: 'redis-server /etc/redis.conf' } } });
+    const doc = await compose({
+      name: 'x',
+      services: { redis: { password: 'p', command: 'redis-server /etc/redis.conf' } },
+    });
     expect(doc.services.redis?.command).toBe('redis-server /etc/redis.conf');
   });
 
   it('adds authSource=admin to MongoDB URLs (root user lives in admin)', async () => {
     const files = await generate({ name: 'x', app: { port: 3000 }, services: { mongo: {} } });
-    expect(files.get('.env.example')).toContain('MONGO_URL=mongodb://mongo:mongo@mongo:27017/x?authSource=admin');
+    expect(files.get('.env.example')).toContain(
+      'MONGO_URL=mongodb://mongo:mongo@mongo:27017/x?authSource=admin'
+    );
   });
 
   it('does not use the image tag as port or the command as health check for custom services', async () => {
@@ -154,33 +198,49 @@ describe('1.0.0 regressions', () => {
     expect(doc.services.worker?.healthcheck).toBeUndefined();
     const withCheck = await compose({
       name: 'x',
-      services: { web: { image: 'nginx:1.25', port: 8080, healthcheck: 'wget -qO- localhost:8080' } },
+      services: {
+        web: { image: 'nginx:1.25', port: 8080, healthcheck: 'wget -qO- localhost:8080' },
+      },
     });
     expect(withCheck.services.web?.ports).toEqual(['8080:8080']);
-    expect(withCheck.services.web?.healthcheck?.test).toEqual(['CMD-SHELL', 'wget -qO- localhost:8080']);
+    expect(withCheck.services.web?.healthcheck?.test).toEqual([
+      'CMD-SHELL',
+      'wget -qO- localhost:8080',
+    ]);
   });
 
   it('uses app.command and app.buildCommand in the Dockerfile', async () => {
     const files = await generate({
       name: 'x',
-      app: { port: 3000, command: 'node server.js', buildCommand: 'npm run compile', healthcheck: '/health' },
+      app: {
+        port: 3000,
+        command: 'node server.js',
+        buildCommand: 'npm run compile',
+        healthcheck: '/health',
+      },
     });
     const dockerfile = files.get('Dockerfile') ?? '';
     expect(dockerfile).toContain('RUN npm run compile\n');
     expect(dockerfile).not.toContain('|| true');
     expect(dockerfile).toContain('CMD ["node", "server.js"]');
-    expect(dockerfile).toContain('CMD ["node", "-e", "require(\'http\').get(\'http://localhost:3000/health\'');
+    expect(dockerfile).toContain(
+      'CMD ["node", "-e", "require(\'http\').get(\'http://localhost:3000/health\''
+    );
   });
 
   it('skips the build step when buildCommand is empty', async () => {
-    const dockerfile = (await generate({ name: 'x', app: { port: 3000, buildCommand: '' } })).get('Dockerfile') ?? '';
+    const dockerfile =
+      (await generate({ name: 'x', app: { port: 3000, buildCommand: '' } })).get('Dockerfile') ??
+      '';
     expect(dockerfile).not.toContain('RUN npm run build');
     expect(dockerfile).not.toContain('/dist');
     expect(dockerfile).toContain('COPY --from=builder /app ./');
   });
 
   it('uses the shell form for commands that need a shell', async () => {
-    const dockerfile = (await generate({ name: 'x', app: { port: 3000, command: 'npm run migrate && npm start' } })).get('Dockerfile');
+    const dockerfile = (
+      await generate({ name: 'x', app: { port: 3000, command: 'npm run migrate && npm start' } })
+    ).get('Dockerfile');
     expect(dockerfile).toContain('CMD npm run migrate && npm start\n');
   });
 
@@ -188,7 +248,7 @@ describe('1.0.0 regressions', () => {
     const doc = await compose({ name: 'x', app: { port: 3000, healthcheck: '/health' } });
     const test = doc.services.app?.healthcheck?.test ?? [];
     expect(test.slice(0, 3)).toEqual(['CMD', 'node', '-e']);
-    expect(test[3]).toContain("http://localhost:3000/health");
+    expect(test[3]).toContain('http://localhost:3000/health');
   });
 
   it('passes required app env vars through to the app container', async () => {
@@ -202,19 +262,29 @@ describe('1.0.0 regressions', () => {
     const doc = await compose({
       name: 'x',
       app: { port: 3000, volumes: ['./data:/app/data', 'uploads:/app/uploads'] },
-      services: { postgres: { volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro', '/var/run/x:/x'] } },
+      services: {
+        postgres: {
+          volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro', '/var/run/x:/x'],
+        },
+      },
     });
     expect(Object.keys(doc.volumes).sort()).toEqual(['postgres_data', 'uploads']);
   });
 
   it('excludes every .env variant from the Docker build context', async () => {
-    const dockerignore = (await generate({ name: 'x', app: { port: 3000 } })).get('.dockerignore') ?? '';
+    const dockerignore =
+      (await generate({ name: 'x', app: { port: 3000 } })).get('.dockerignore') ?? '';
     expect(dockerignore).toContain('\n.env.*\n');
     expect(dockerignore).toContain('\n!.env.example\n');
   });
 
   it('generates Docker Compose v2 commands and never prunes the whole Docker system', async () => {
-    const files = await generate({ name: 'x', app: { port: 3000 }, services: { redis: {} }, output: { files: ['makefile', 'scripts'] } });
+    const files = await generate({
+      name: 'x',
+      app: { port: 3000 },
+      services: { redis: {} },
+      output: { files: ['makefile', 'scripts'] },
+    });
     for (const content of files.values()) {
       expect(content).not.toContain('docker-compose ');
       expect(content).not.toContain('system prune');
@@ -224,7 +294,11 @@ describe('1.0.0 regressions', () => {
 
   it('rejects service names that would inject shell commands into scripts and the Makefile', async () => {
     await expect(
-      generate({ name: 'x', app: { port: 3000 }, services: { 'x; touch /tmp/pwned #': { image: 'nginx', port: 8080 } } })
+      generate({
+        name: 'x',
+        app: { port: 3000 },
+        services: { 'x; touch /tmp/pwned #': { image: 'nginx', port: 8080 } },
+      })
     ).rejects.toThrow("Invalid service name 'x; touch /tmp/pwned #'");
   });
 
@@ -254,7 +328,9 @@ describe('1.0.0 regressions', () => {
       null as never,
     ];
     for (const config of invalid) {
-      await expect(generate(config), JSON.stringify(config)).rejects.toBeInstanceOf(ValidationErrorClass);
+      await expect(generate(config), JSON.stringify(config)).rejects.toBeInstanceOf(
+        ValidationErrorClass
+      );
     }
   });
 
@@ -273,14 +349,23 @@ describe('1.0.0 regressions', () => {
     await expect(
       generate({ name: 'x', app: { port: 5432 }, services: { postgres: {} } })
     ).rejects.toThrow("Host port 5432 of service 'postgres' is already published by 'app'");
-    const plugin = defineService({ name: 'multi', image: 'multi:1', defaultPort: 7000, defaultVersion: '1', ports: [3000] });
+    const plugin = defineService({
+      name: 'multi',
+      image: 'multi:1',
+      defaultPort: 7000,
+      defaultVersion: '1',
+      ports: [3000],
+    });
     await expect(
       generate({ name: 'x', app: { port: 3000 }, plugins: [plugin], services: { multi: {} } })
     ).rejects.toThrow('Host port 3000');
   });
 
   it('works without an app section (README preset example)', async () => {
-    const result = await dockcraft({ name: 'my-api', preset: 'express-postgres-redis' }, { dryRun: true });
+    const result = await dockcraft(
+      { name: 'my-api', preset: 'express-postgres-redis' },
+      { dryRun: true }
+    );
     expect(result.config.app.port).toBe(3000);
     expect(result.config.services.redis).toBeDefined();
     const bare = await dockcraft({ name: 'bare' }, { dryRun: true });
@@ -289,8 +374,12 @@ describe('1.0.0 regressions', () => {
 
   it('throws typed errors', async () => {
     await expect(generate({ name: '1bad' })).rejects.toBeInstanceOf(DockcraftError);
-    await expect(generate({ name: 'x', preset: 'nope' as never })).rejects.toBeInstanceOf(PresetNotFoundError);
-    await expect(generate({ name: 'x', services: { nope: {} } })).rejects.toBeInstanceOf(ServiceNotFoundError);
+    await expect(generate({ name: 'x', preset: 'nope' as never })).rejects.toBeInstanceOf(
+      PresetNotFoundError
+    );
+    await expect(generate({ name: 'x', services: { nope: {} } })).rejects.toBeInstanceOf(
+      ServiceNotFoundError
+    );
     const errors = [
       new ConfigError('c'),
       new PortConflictError(1),
@@ -315,7 +404,12 @@ describe('1.0.0 regressions', () => {
         ports: [15672],
         connectionString: (svc) => `amqp://guest:guest@${svc.name}:${svc.port}`,
       });
-      const files = await generate({ name: 'x', app: { port: 3000 }, plugins: [rabbit], services: { rabbit: {} } });
+      const files = await generate({
+        name: 'x',
+        app: { port: 3000 },
+        plugins: [rabbit],
+        services: { rabbit: {} },
+      });
       const doc = parse(files.get('docker-compose.yml') ?? '') as Compose;
       expect(doc.services.rabbit?.image).toBe('rabbitmq:3-management');
       expect(doc.services.rabbit?.ports).toEqual(['5672:5672', '15672:15672']);
@@ -326,7 +420,13 @@ describe('1.0.0 regressions', () => {
       dir = mkdtempSync(join(tmpdir(), 'dockcraft-plugin-'));
       const plugin: Plugin = {
         name: 'k8s',
-        outputs: [{ name: 'deploy', file: 'k8s/deploy.yml', generate: (config) => `name: ${config.name}\n` }],
+        outputs: [
+          {
+            name: 'deploy',
+            file: 'k8s/deploy.yml',
+            generate: (config) => `name: ${config.name}\n`,
+          },
+        ],
       };
       const result = await dockcraft({
         name: 'x',
@@ -339,13 +439,28 @@ describe('1.0.0 regressions', () => {
     });
 
     it('refuses plugin outputs that escape the output directory or replace generated files', async () => {
-      for (const file of ['../escape.txt', '/etc/passwd', 'a/../../b', 'C:\\x', '\\\\server\\x', '', 'a\0b', '.']) {
+      for (const file of [
+        '../escape.txt',
+        '/etc/passwd',
+        'a/../../b',
+        'C:\\x',
+        '\\\\server\\x',
+        '',
+        'a\0b',
+        '.',
+      ]) {
         expect(isSafeOutputPath(file), file).toBe(false);
-        const plugin: Plugin = { name: 'evil', outputs: [{ name: 'o', file, generate: () => 'x' }] };
+        const plugin: Plugin = {
+          name: 'evil',
+          outputs: [{ name: 'o', file, generate: () => 'x' }],
+        };
         await expect(generate({ name: 'x', plugins: [plugin] })).rejects.toThrow(ConfigError);
       }
       expect(isSafeOutputPath('k8s/deploy.yml')).toBe(true);
-      const dup: Plugin = { name: 'dup', outputs: [{ name: 'o', file: 'Dockerfile', generate: () => 'x' }] };
+      const dup: Plugin = {
+        name: 'dup',
+        outputs: [{ name: 'o', file: 'Dockerfile', generate: () => 'x' }],
+      };
       await expect(generate({ name: 'x', plugins: [dup] })).rejects.toThrow('would overwrite');
       expect(existsSync(join(tmpdir(), 'escape.txt'))).toBe(false);
     });
@@ -353,10 +468,12 @@ describe('1.0.0 regressions', () => {
 
   describe('getConnectionString', () => {
     it('percent-encodes credentials', () => {
-      expect(getConnectionString('postgres', { host: 'h', port: 1, user: 'u', password: 'a@b:c/d' })).toBe(
-        'postgres://u:a%40b%3Ac%2Fd@h:1/myapp'
+      expect(
+        getConnectionString('postgres', { host: 'h', port: 1, user: 'u', password: 'a@b:c/d' })
+      ).toBe('postgres://u:a%40b%3Ac%2Fd@h:1/myapp');
+      expect(getConnectionString('mysql', { host: 'h', port: 2, password: 'p#q' })).toBe(
+        'mysql://root:p%23q@h:2/myapp'
       );
-      expect(getConnectionString('mysql', { host: 'h', port: 2, password: 'p#q' })).toBe('mysql://root:p%23q@h:2/myapp');
       expect(getConnectionString('mongodb', { host: 'h', port: 3, database: 'd b' })).toBe(
         'mongodb://mongo:mongo@h:3/d%20b?authSource=admin'
       );
@@ -364,12 +481,18 @@ describe('1.0.0 regressions', () => {
 
     it('includes the Redis password', () => {
       expect(getConnectionString('redis', { host: 'h', port: 6379 })).toBe('redis://h:6379');
-      expect(getConnectionString('redis', { host: 'h', port: 6379, password: 's@cret' })).toBe('redis://:s%40cret@h:6379');
-      expect(getConnectionString('redis', { host: 'h', port: 6379, user: 'app', password: 'x' })).toBe('redis://app:x@h:6379');
+      expect(getConnectionString('redis', { host: 'h', port: 6379, password: 's@cret' })).toBe(
+        'redis://:s%40cret@h:6379'
+      );
+      expect(
+        getConnectionString('redis', { host: 'h', port: 6379, user: 'app', password: 'x' })
+      ).toBe('redis://app:x@h:6379');
     });
 
     it('rejects unknown services', () => {
-      expect(() => getConnectionString('oracle', { host: 'h', port: 1 })).toThrow('Unknown service: oracle');
+      expect(() => getConnectionString('oracle', { host: 'h', port: 1 })).toThrow(
+        'Unknown service: oracle'
+      );
     });
   });
 });

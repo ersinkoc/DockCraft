@@ -89,7 +89,10 @@ describe('yaml', () => {
     });
 
     it('handles arrays with nested arrays (lines 66-77)', () => {
-      const result = toYaml([[1, 2], [3, 4]]);
+      const result = toYaml([
+        [1, 2],
+        [3, 4],
+      ]);
       expect(result).toBe('- [1, 2]\n- [3, 4]');
     });
 

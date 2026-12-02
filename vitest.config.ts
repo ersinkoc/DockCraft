@@ -11,7 +11,13 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       // bin.ts only calls main();
       // the plugins/ports index files are pure re-exports
-      exclude: ['src/**/*.test.ts', 'src/cli/bin.ts', 'src/plugins/index.ts', 'src/ports/index.ts', 'scripts/**'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/cli/bin.ts',
+        'src/plugins/index.ts',
+        'src/ports/index.ts',
+        'scripts/**',
+      ],
       thresholds: {
         lines: 99,
         functions: 99,

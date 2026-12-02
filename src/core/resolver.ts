@@ -26,16 +26,12 @@ import { normalizeAppConfig, normalizeConfig, normalizeOutputConfig } from './co
  * container's REDIS_PASSWORD variable. The password itself never appears in
  * the command line (`$$` is Compose's escape for a literal `$`).
  */
-export const REDIS_AUTH_COMMAND =
-  'sh -c \'exec redis-server --requirepass "$$REDIS_PASSWORD"\'';
+export const REDIS_AUTH_COMMAND = 'sh -c \'exec redis-server --requirepass "$$REDIS_PASSWORD"\'';
 
 /**
  * Merge preset configuration with user configuration
  */
-export function mergePreset(
-  config: DockcraftConfig,
-  presetName: string
-): DockcraftConfig {
+export function mergePreset(config: DockcraftConfig, presetName: string): DockcraftConfig {
   const preset = getPreset(presetName);
   if (!preset) {
     throw new PresetNotFoundError(presetName);
@@ -80,7 +76,11 @@ async function resolveServicePorts(
     const endPort = portConfig.end ?? startPort + 100;
     return {
       port: containerPort,
-      hostPort: await resolvePort({ preferred: startPort, strategy: 'range', range: [startPort, endPort] }),
+      hostPort: await resolvePort({
+        preferred: startPort,
+        strategy: 'range',
+        range: [startPort, endPort],
+      }),
     };
   }
   return { port: containerPort };
@@ -112,9 +112,8 @@ export async function resolveServiceConfig(
   const version = config.version ?? definition.defaultVersion;
 
   // Resolve image
-  const image = typeof definition.image === 'function'
-    ? definition.image(version)
-    : definition.image;
+  const image =
+    typeof definition.image === 'function' ? definition.image(version) : definition.image;
 
   // Merge environment variables
   const env: Record<string, string> = { ...definition.env, ...config.env };
@@ -142,7 +141,8 @@ export async function resolveServiceConfig(
     if (mongoConfig.user) env.MONGO_INITDB_ROOT_USERNAME = mongoConfig.user;
     if (mongoConfig.password) env.MONGO_INITDB_ROOT_PASSWORD = mongoConfig.password;
     // Documented default: the project name, unless set via `database` or `env`
-    if (!mongoConfig.database && !config.env?.MONGO_INITDB_DATABASE) env.MONGO_INITDB_DATABASE = projectName;
+    if (!mongoConfig.database && !config.env?.MONGO_INITDB_DATABASE)
+      env.MONGO_INITDB_DATABASE = projectName;
   } else if (name === 'redis') {
     const redisConfig = config as RedisConfig;
     if (redisConfig.password) env.REDIS_PASSWORD = redisConfig.password;
@@ -239,9 +239,10 @@ export async function resolveConfig(config: DockcraftConfig): Promise<ResolvedCo
   const appConfig = finalConfig.app ?? {};
 
   // Resolve app port
-  const appPort = appConfig.port === 'auto'
-    ? await resolvePort({ preferred: 3000, strategy: 'auto' })
-    : appConfig.port;
+  const appPort =
+    appConfig.port === 'auto'
+      ? await resolvePort({ preferred: 3000, strategy: 'auto' })
+      : appConfig.port;
 
   // Resolve app config
   const app = normalizeAppConfig({ ...appConfig, port: appPort });

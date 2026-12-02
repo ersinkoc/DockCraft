@@ -35,7 +35,7 @@ export function generateAll(
   context: GeneratorContext
 ): Record<string, string> {
   const result: Record<string, string> = {};
-  const filesToGenerate = config.output.files ?? Object.keys(GENERATORS) as OutputFile[];
+  const filesToGenerate = config.output.files ?? (Object.keys(GENERATORS) as OutputFile[]);
 
   for (const fileType of filesToGenerate) {
     if (fileType === 'scripts') {
@@ -47,7 +47,8 @@ export function generateAll(
     } else {
       const generator = GENERATORS[fileType];
       if (generator) {
-        const file = fileType === 'dockerignore' ? dockerignoreFileName(config.output.dir) : generator.file;
+        const file =
+          fileType === 'dockerignore' ? dockerignoreFileName(config.output.dir) : generator.file;
         result[file] = generator.generate(config, context);
       }
     }

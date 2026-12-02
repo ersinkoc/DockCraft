@@ -84,8 +84,12 @@ describe('Dockerfile generator', () => {
       mockConfig.app.healthcheck = '/health';
       const result = generateDockerfile(mockConfig, mockContext);
 
-      expect(result).toContain('HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\');
-      expect(result).toContain(`  CMD ["node", "-e", "require('http').get('http://localhost:3000/health'`);
+      expect(result).toContain(
+        'HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\'
+      );
+      expect(result).toContain(
+        `  CMD ["node", "-e", "require('http').get('http://localhost:3000/health'`
+      );
     });
 
     it('does not include HEALTHCHECK when healthcheck is not configured', () => {
@@ -151,7 +155,9 @@ describe('Dockerfile generator', () => {
 
       expect(result).toContain('FROM node:18');
       expect(result).toContain('ENV NODE_ENV=production');
-      expect(result).toContain('HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\');
+      expect(result).toContain(
+        'HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\'
+      );
       expect(result).toContain('http://localhost:3000/ping');
     });
 
@@ -169,7 +175,9 @@ describe('Dockerfile generator', () => {
       const result = generateDockerfile(mockConfig, mockContext);
 
       expect(result).toContain('AS builder');
-      expect(result).toContain('HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\');
+      expect(result).toContain(
+        'HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\'
+      );
       expect(result).toContain('http://localhost:3000/status');
     });
 
@@ -196,7 +204,7 @@ describe('Dockerfile generator', () => {
       const lines = result.split('\n');
       expect(lines.length).toBeGreaterThan(10);
       // Last line before trailing newline
-      const lastNonEmptyLine = lines.filter(l => l.trim().length > 0).pop();
+      const lastNonEmptyLine = lines.filter((l) => l.trim().length > 0).pop();
       expect(lastNonEmptyLine).toBe('CMD ["npm", "start"]');
     });
 

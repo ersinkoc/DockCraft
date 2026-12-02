@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  defineService,
-  definePlugin,
-  createServiceDefinition,
-} from '../../../src/plugins/api.js';
+import { defineService, definePlugin, createServiceDefinition } from '../../../src/plugins/api.js';
 import type { ServiceDefinition } from '../../../src/types.js';
 
 describe('Plugin API', () => {

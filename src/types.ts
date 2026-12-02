@@ -135,11 +135,7 @@ export interface CustomServiceConfig extends ServiceConfig {
  * Service configuration (union type for all supported services)
  */
 export type ServiceConfigUnion =
-  | PostgresConfig
-  | MySQLConfig
-  | MongoConfig
-  | RedisConfig
-  | CustomServiceConfig;
+  PostgresConfig | MySQLConfig | MongoConfig | RedisConfig | CustomServiceConfig;
 
 /**
  * Services configuration object
@@ -158,13 +154,7 @@ export type ServicesConfig = {
 /**
  * Output file types
  */
-export type OutputFile =
-  | 'dockerfile'
-  | 'compose'
-  | 'dockerignore'
-  | 'env'
-  | 'scripts'
-  | 'makefile';
+export type OutputFile = 'dockerfile' | 'compose' | 'dockerignore' | 'env' | 'scripts' | 'makefile';
 
 /**
  * Output configuration
@@ -313,10 +303,7 @@ export interface ServiceDefinition {
 /**
  * Output generator function
  */
-export type OutputGeneratorFunction = (
-  config: ResolvedConfig,
-  context: GeneratorContext
-) => string;
+export type OutputGeneratorFunction = (config: ResolvedConfig, context: GeneratorContext) => string;
 
 /**
  * Output generator
@@ -486,7 +473,10 @@ export class FileWriteError extends DockcraftError {
   declare cause?: unknown;
 
   constructor(path: string, code = 'FILE_WRITE_ERROR', cause?: unknown) {
-    super(`Failed to write file: ${path}${cause instanceof Error ? ` (${cause.message})` : ''}`, code);
+    super(
+      `Failed to write file: ${path}${cause instanceof Error ? ` (${cause.message})` : ''}`,
+      code
+    );
     this.name = 'FileWriteError';
     if (cause !== undefined) {
       this.cause = cause;

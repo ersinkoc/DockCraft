@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  loadPlugins,
-  loadPlugin,
-} from '../../../src/plugins/loader.js';
-import {
-  getService,
-  registerService,
-} from '../../../src/services/index.js';
+import { loadPlugins, loadPlugin } from '../../../src/plugins/loader.js';
+import { getService, registerService } from '../../../src/services/index.js';
 import type { Plugin, ServiceDefinition } from '../../../src/types.js';
 
 describe('Plugin loader', () => {

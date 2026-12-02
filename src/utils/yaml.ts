@@ -130,7 +130,11 @@ function objectToYaml(obj: Record<string, unknown>, indent: number): string {
  * valid YAML double-quoted scalar.
  */
 export function yamlScalar(str: string): string {
-  if ((PLAIN_SCALAR.test(str) || DURATION.test(str)) && !RESERVED_WORD.test(str) && !NUMBER_LIKE.test(str)) {
+  if (
+    (PLAIN_SCALAR.test(str) || DURATION.test(str)) &&
+    !RESERVED_WORD.test(str) &&
+    !NUMBER_LIKE.test(str)
+  ) {
     return str;
   }
   return JSON.stringify(str);

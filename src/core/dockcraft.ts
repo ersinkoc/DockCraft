@@ -27,7 +27,8 @@ function validationError(prefix: string, errors: ValidationErrorItem[]): Validat
  */
 export function isSafeOutputPath(fileName: string): boolean {
   if (typeof fileName !== 'string' || fileName === '' || fileName.includes('\0')) return false;
-  if (isAbsolute(fileName) || /^[a-zA-Z]:/.test(fileName) || fileName.startsWith('\\')) return false;
+  if (isAbsolute(fileName) || /^[a-zA-Z]:/.test(fileName) || fileName.startsWith('\\'))
+    return false;
   const normalized = normalize(fileName.replace(/\\/g, '/'));
   return !normalized.split(/[\\/]/).includes('..') && normalized !== '.';
 }
@@ -57,13 +58,12 @@ export async function dockcraft(
   // Create generator context
   const context: GeneratorContext = {
     config: resolved,
-    ports: new Map(
-      Object.entries(resolved.services).map(([name, svc]) => [name, svc.port])
-    ),
+    ports: new Map(Object.entries(resolved.services).map(([name, svc]) => [name, svc.port])),
     strings: new Map(
       Object.entries(resolved.services)
-        .filter((entry): entry is [string, typeof entry[1] & { connectionString: string }] =>
-          Boolean(entry[1].connectionString))
+        .filter((entry): entry is [string, (typeof entry)[1] & { connectionString: string }] =>
+          Boolean(entry[1].connectionString)
+        )
         .map(([name, svc]) => [name, svc.connectionString])
     ),
   };

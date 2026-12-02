@@ -80,7 +80,13 @@ describe('CLI output', () => {
 
   describe('table', () => {
     it('prints table with headers', () => {
-      table(['Name', 'Age'], [['Alice', '30'], ['Bob', '25']]);
+      table(
+        ['Name', 'Age'],
+        [
+          ['Alice', '30'],
+          ['Bob', '25'],
+        ]
+      );
       expect(consoleLogSpy).toHaveBeenCalled();
     });
 
@@ -104,17 +110,13 @@ describe('CLI output', () => {
     it('prints formatted JSON', () => {
       const data = { key: 'value', num: 42 };
       json(data);
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        JSON.stringify(data, null, 2)
-      );
+      expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify(data, null, 2));
     });
 
     it('prints array as JSON', () => {
       const data = [1, 2, 3];
       json(data);
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        JSON.stringify(data, null, 2)
-      );
+      expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify(data, null, 2));
     });
 
     it('handles null', () => {

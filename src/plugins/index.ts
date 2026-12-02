@@ -2,13 +2,6 @@
 // PLUGINS EXPORTS
 // =====================================================
 
-export {
-  defineService,
-  definePlugin,
-  createServiceDefinition,
-} from './api.js';
+export { defineService, definePlugin, createServiceDefinition } from './api.js';
 
-export {
-  loadPlugins,
-  loadPlugin,
-} from './loader.js';
+export { loadPlugins, loadPlugin } from './loader.js';

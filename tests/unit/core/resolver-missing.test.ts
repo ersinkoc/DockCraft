@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  mergePreset,
-  resolveServiceConfig,
-  resolveConfig,
-} from '../../../src/core/resolver.js';
+import { mergePreset, resolveServiceConfig, resolveConfig } from '../../../src/core/resolver.js';
 import type { DockcraftConfig, ServiceConfig, ServiceConfigUnion } from '../../../src/types.js';
 
 describe('Resolver missing coverage', () => {
@@ -23,7 +19,9 @@ describe('Resolver missing coverage', () => {
     });
 
     it('throws error for unknown preset', () => {
-      expect(() => mergePreset(projectConfig, 'unknown-preset')).toThrow("Preset 'unknown-preset' not found");
+      expect(() => mergePreset(projectConfig, 'unknown-preset')).toThrow(
+        "Preset 'unknown-preset' not found"
+      );
     });
   });
 
@@ -114,7 +112,9 @@ describe('Resolver missing coverage', () => {
 
     it('throws error for unknown service', async () => {
       const config: ServiceConfigUnion = {};
-      await expect(resolveServiceConfig('unknown', config, 'testapp')).rejects.toThrow("Service 'unknown' not found");
+      await expect(resolveServiceConfig('unknown', config, 'testapp')).rejects.toThrow(
+        "Service 'unknown' not found"
+      );
     });
 
     it('resolves service with auto port', async () => {
@@ -316,7 +316,11 @@ describe('Resolver missing coverage', () => {
     });
 
     it('uses the custom healthcheck option', async () => {
-      const result = await resolveServiceConfig('web', { image: 'nginx:latest', healthcheck: 'wget -qO- localhost' }, 'testapp');
+      const result = await resolveServiceConfig(
+        'web',
+        { image: 'nginx:latest', healthcheck: 'wget -qO- localhost' },
+        'testapp'
+      );
       expect(result.healthcheck).toBe('wget -qO- localhost');
     });
 

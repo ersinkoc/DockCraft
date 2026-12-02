@@ -7,10 +7,7 @@ import { createInterface } from 'readline';
 /**
  * Prompt for text input
  */
-export async function prompt(
-  question: string,
-  defaultValue = ''
-): Promise<string> {
+export async function prompt(question: string, defaultValue = ''): Promise<string> {
   // Skip if --yes flag is set
   if (process.argv.includes('-y') || process.argv.includes('--yes')) {
     return defaultValue;
@@ -58,10 +55,7 @@ export async function confirm(question: string): Promise<boolean> {
 /**
  * Prompt for selection from list
  */
-export async function select(
-  question: string,
-  options: string[]
-): Promise<string> {
+export async function select(question: string, options: string[]): Promise<string> {
   // Skip if --yes flag is set, return first option
   if (process.argv.includes('-y') || process.argv.includes('--yes')) {
     return options[0] ?? '';
@@ -95,10 +89,7 @@ export async function select(
 /**
  * Prompt for multiple selections
  */
-export async function multiselect(
-  question: string,
-  options: string[]
-): Promise<string[]> {
+export async function multiselect(question: string, options: string[]): Promise<string[]> {
   // Skip if --yes flag is set, return all options
   if (process.argv.includes('-y') || process.argv.includes('--yes')) {
     return options;

@@ -10,9 +10,4 @@ export {
   resolvePort,
 } from './scanner.js';
 
-export {
-  getDefaultPort,
-  listDefaultPorts,
-  isServicePort,
-  getServiceByPort,
-} from './defaults.js';
+export { getDefaultPort, listDefaultPorts, isServicePort, getServiceByPort } from './defaults.js';

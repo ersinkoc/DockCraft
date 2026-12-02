@@ -10,9 +10,40 @@ import { nodeHealthcheckScript } from './healthcheck.js';
  * programs, which do not exist (`exec node server.js`, `cd dist && ...`).
  */
 const SHELL_BUILTINS = new Set([
-  '.', ':', '!', 'alias', 'bg', 'break', 'case', 'cd', 'command', 'continue', 'eval', 'exec', 'exit',
-  'export', 'fg', 'for', 'if', 'jobs', 'read', 'readonly', 'return', 'set', 'shift', 'source', 'time',
-  'times', 'trap', 'ulimit', 'umask', 'unalias', 'unset', 'until', 'wait', 'while',
+  '.',
+  ':',
+  '!',
+  'alias',
+  'bg',
+  'break',
+  'case',
+  'cd',
+  'command',
+  'continue',
+  'eval',
+  'exec',
+  'exit',
+  'export',
+  'fg',
+  'for',
+  'if',
+  'jobs',
+  'read',
+  'readonly',
+  'return',
+  'set',
+  'shift',
+  'source',
+  'time',
+  'times',
+  'trap',
+  'ulimit',
+  'umask',
+  'unalias',
+  'unset',
+  'until',
+  'wait',
+  'while',
 ]);
 
 /**
@@ -35,10 +66,7 @@ export function dockerCmd(command: string): string {
 /**
  * Generate Dockerfile content
  */
-export function generateDockerfile(
-  config: ResolvedConfig,
-  _context: GeneratorContext
-): string {
+export function generateDockerfile(config: ResolvedConfig, _context: GeneratorContext): string {
   const { app } = config;
   const { node, workdir, command, buildCommand, multiStage, healthcheck } = app;
   const port = app.port;

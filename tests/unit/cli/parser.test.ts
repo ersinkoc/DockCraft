@@ -134,7 +134,9 @@ describe('CLI parser', () => {
     });
 
     it('reports a letter that could mean several options of the command', () => {
-      expect(ambiguousShortOption(parseArgs(['init', '-p', '8080']))).toBe('Option -p is ambiguous: use --preset or --port.');
+      expect(ambiguousShortOption(parseArgs(['init', '-p', '8080']))).toBe(
+        'Option -p is ambiguous: use --preset or --port.'
+      );
       expect(ambiguousShortOption(parseArgs(['init', '-n', 'demo', '-y']))).toBeUndefined();
       expect(ambiguousShortOption(parseArgs(['generate', '-c', 'x.ts', '-h']))).toBeUndefined();
     });

@@ -32,8 +32,6 @@ export function definePlugin(config: {
 /**
  * Create a service definition
  */
-export function createServiceDefinition(
-  def: ServiceDefinition
-): ServiceDefinition {
+export function createServiceDefinition(def: ServiceDefinition): ServiceDefinition {
   return def;
 }

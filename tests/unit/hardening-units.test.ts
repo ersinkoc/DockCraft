@@ -11,7 +11,11 @@ import { toYaml, yamlScalar } from '../../src/utils/yaml.js';
 import { isPortAvailable } from '../../src/ports/scanner.js';
 import { variantImage } from '../../src/services/image.js';
 import { deepMerge } from '../../src/utils/merge.js';
-import { namedVolume, isHealthcheckPath, isComposeServiceName } from '../../src/utils/validation.js';
+import {
+  namedVolume,
+  isHealthcheckPath,
+  isComposeServiceName,
+} from '../../src/utils/validation.js';
 import { resolveConfig } from '../../src/core/resolver.js';
 import { VERSION } from '../../src/version.js';
 import { writeFile } from '../../src/utils/fs.js';
@@ -26,7 +30,9 @@ function cleanup(dir: string): void {
 
 describe('version', () => {
   it('matches package.json', () => {
-    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
+    const pkg = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+    ) as { version: string };
     expect(VERSION).toBe(pkg.version);
   });
 });
@@ -56,16 +62,49 @@ describe('envValue', () => {
 describe('yaml', () => {
   it('round-trips awkward strings through a real YAML parser', () => {
     const values = [
-      '', 'yes', 'No', 'on', 'OFF', '~', 'null', '1e3', '0x1F', '.5', '.inf', '3000:3000', '- x', 'a: b', 'a #b',
-      '[x]', '{x}', '*a', '&a', '!t', '%x', '@x', '`x`', "'q'", '"q"', 'line\nbreak', 'tab\t', '10s', './data',
-      '.env', '/health', 'é',
+      '',
+      'yes',
+      'No',
+      'on',
+      'OFF',
+      '~',
+      'null',
+      '1e3',
+      '0x1F',
+      '.5',
+      '.inf',
+      '3000:3000',
+      '- x',
+      'a: b',
+      'a #b',
+      '[x]',
+      '{x}',
+      '*a',
+      '&a',
+      '!t',
+      '%x',
+      '@x',
+      '`x`',
+      "'q'",
+      '"q"',
+      'line\nbreak',
+      'tab\t',
+      '10s',
+      './data',
+      '.env',
+      '/health',
+      'é',
     ];
     const doc = { list: values, map: Object.fromEntries(values.map((v, i) => [v || `k${i}`, v])) };
     expect(parse(toYaml(doc))).toEqual(doc);
   });
 
   it('renders nested sequences and special numbers', () => {
-    const doc = { a: [[{ b: 1 }], { c: [1, 2], d: { e: null } }], n: [NaN, Infinity, -Infinity], u: { x: undefined } };
+    const doc = {
+      a: [[{ b: 1 }], { c: [1, 2], d: { e: null } }],
+      n: [NaN, Infinity, -Infinity],
+      u: { x: undefined },
+    };
     const parsed = parse(toYaml(doc));
     expect(parsed.a).toEqual([[{ b: 1 }], { c: [1, 2], d: { e: null } }]);
     expect(parsed.n[0]).toBeNaN();
@@ -79,16 +118,25 @@ describe('yaml', () => {
 describe('small helpers', () => {
   it('dockerCmd picks exec or shell form', () => {
     expect(dockerCmd('npm start')).toBe('CMD ["npm", "start"]');
-    expect(dockerCmd('node dist/index.js --port=3000')).toBe('CMD ["node", "dist/index.js", "--port=3000"]');
+    expect(dockerCmd('node dist/index.js --port=3000')).toBe(
+      'CMD ["node", "dist/index.js", "--port=3000"]'
+    );
     expect(dockerCmd('sh -c "echo $HOME"')).toBe('CMD sh -c "echo $HOME"');
   });
 
   it('dockerCmd uses the shell form for VAR=value prefixes and shell builtins', () => {
     // In exec form Docker runs the first word as a program: `NODE_OPTIONS=...`, `exec`, `cd` are not.
-    for (const command of ['NODE_OPTIONS=--max-old-space-size=4096 node dist/index.js', 'exec node server.js', 'cd dist', 'ulimit -n 4096']) {
+    for (const command of [
+      'NODE_OPTIONS=--max-old-space-size=4096 node dist/index.js',
+      'exec node server.js',
+      'cd dist',
+      'ulimit -n 4096',
+    ]) {
       expect(dockerCmd(command)).toBe(`CMD ${command}`);
     }
-    expect(dockerCmd('node --max-old-space-size=4096 dist/index.js')).toBe('CMD ["node", "--max-old-space-size=4096", "dist/index.js"]');
+    expect(dockerCmd('node --max-old-space-size=4096 dist/index.js')).toBe(
+      'CMD ["node", "--max-old-space-size=4096", "dist/index.js"]'
+    );
     expect(dockerCmd('executor run')).toBe('CMD ["executor", "run"]');
   });
 
@@ -122,7 +170,9 @@ describe('small helpers', () => {
   });
 
   it('deepMerge ignores __proto__, constructor and prototype keys', () => {
-    const input = JSON.parse('{"__proto__":{"polluted":"yes"},"app":{"constructor":{"prototype":{"x":1}}}}');
+    const input = JSON.parse(
+      '{"__proto__":{"polluted":"yes"},"app":{"constructor":{"prototype":{"x":1}}}}'
+    );
     const merged = deepMerge<Record<string, unknown>>({ app: {} }, input);
     // 1.0.0 replaced the prototype of the merged object with the attacker's object
     expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
@@ -132,8 +182,19 @@ describe('small helpers', () => {
 
   it('generateFile and listOutputFiles cover every output type', async () => {
     const config = await resolveConfig({ name: 'x', services: { redis: {} } });
-    const context = { config, ports: new Map<string, number>(), strings: new Map<string, string>() };
-    expect(listOutputFiles()).toEqual(['dockerfile', 'compose', 'dockerignore', 'env', 'scripts', 'makefile']);
+    const context = {
+      config,
+      ports: new Map<string, number>(),
+      strings: new Map<string, string>(),
+    };
+    expect(listOutputFiles()).toEqual([
+      'dockerfile',
+      'compose',
+      'dockerignore',
+      'env',
+      'scripts',
+      'makefile',
+    ]);
     expect(generateFile('makefile', config, context)).toContain('logs-redis:');
     expect(() => generateFile('nope' as never, config, context)).toThrow('Unknown file type: nope');
   });
@@ -163,7 +224,9 @@ describe('writeFile', () => {
     const dir = tempDir('dockcraft-fs-');
     try {
       const file = join(dir, 'run.sh');
-      await Promise.all(Array.from({ length: 10 }, (_, i) => writeFile(file, `echo ${i}\n`, 0o755)));
+      await Promise.all(
+        Array.from({ length: 10 }, (_, i) => writeFile(file, `echo ${i}\n`, 0o755))
+      );
       expect(readFileSync(file, 'utf8')).toMatch(/^echo \d\n$/);
       expect(statSync(file).mode & 0o777).toBe(0o755);
     } finally {
@@ -177,7 +240,11 @@ describe('init interactive prompts', () => {
   let isTTY: PropertyDescriptor | undefined;
   beforeEach(() => {
     isTTY = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
-    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true, writable: true });
+    Object.defineProperty(process.stdin, 'isTTY', {
+      value: true,
+      configurable: true,
+      writable: true,
+    });
   });
 
   afterEach(() => {
@@ -193,7 +260,8 @@ describe('init interactive prompts', () => {
       vi.resetModules();
       vi.doMock('../../src/cli/prompts.js', () => ({
         prompt: vi.fn(async (question: string, def: string) =>
-          question === 'Project name' ? 'asked' : question === 'Output directory' ? dir : def),
+          question === 'Project name' ? 'asked' : question === 'Output directory' ? dir : def
+        ),
         confirm: vi.fn(async () => false),
         select: vi.fn(),
         multiselect: vi.fn(async () => ['postgres', 'redis']),
@@ -223,7 +291,9 @@ describe('init interactive prompts', () => {
       const { runCli } = await import('../helpers/cli.js');
       const result = await runCli(['init', '--name', 'p', '--output', dir]);
       expect(result.code).toBe(0);
-      expect(readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8')).toContain('preset: "nest-mongo"');
+      expect(readFileSync(join(dir, 'dockcraft.config.mts'), 'utf8')).toContain(
+        'preset: "nest-mongo"'
+      );
     } finally {
       cleanup(dir);
     }

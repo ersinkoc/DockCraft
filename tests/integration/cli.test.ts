@@ -6,9 +6,12 @@ describe('CLI integration', () => {
     it('parses init command with options', () => {
       const args = parseArgs([
         'init',
-        '--name', 'myapp',
-        '--preset', 'express-postgres',
-        '--port', '8080',
+        '--name',
+        'myapp',
+        '--preset',
+        'express-postgres',
+        '--port',
+        '8080',
       ]);
 
       expect(args.command).toBe('init');
@@ -20,10 +23,12 @@ describe('CLI integration', () => {
     it('parses generate command with all options', () => {
       const args = parseArgs([
         'generate',
-        '--config', 'custom.config.ts',
+        '--config',
+        'custom.config.ts',
         '--dry-run',
         '--force',
-        '--output', './docker',
+        '--output',
+        './docker',
       ]);
 
       expect(args.command).toBe('generate');
@@ -34,41 +39,28 @@ describe('CLI integration', () => {
     });
 
     it('parses ports command', () => {
-      const args = parseArgs([
-        'ports',
-        '--check', '3000,8080,5432',
-      ]);
+      const args = parseArgs(['ports', '--check', '3000,8080,5432']);
 
       expect(args.command).toBe('ports');
       expect(args.options.get('check')).toBe('3000,8080,5432');
     });
 
     it('parses ports command with range', () => {
-      const args = parseArgs([
-        'ports',
-        '--range', '3000-3010',
-      ]);
+      const args = parseArgs(['ports', '--range', '3000-3010']);
 
       expect(args.command).toBe('ports');
       expect(args.options.get('range')).toBe('3000-3010');
     });
 
     it('parses presets command with argument', () => {
-      const args = parseArgs([
-        'presets',
-        'express-postgres',
-      ]);
+      const args = parseArgs(['presets', 'express-postgres']);
 
       expect(args.command).toBe('presets');
       expect(args.positionals).toEqual(['express-postgres']);
     });
 
     it('parses short flags', () => {
-      const args = parseArgs([
-        'generate',
-        '-f',
-        '-y',
-      ]);
+      const args = parseArgs(['generate', '-f', '-y']);
 
       expect(args.command).toBe('generate');
       expect(args.flags.has('f')).toBe(true);

@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as readline from 'readline';
-import {
-  prompt,
-  confirm,
-  select,
-  multiselect,
-} from '../../../src/cli/prompts.js';
+import { prompt, confirm, select, multiselect } from '../../../src/cli/prompts.js';
 
 // Mock readline module
 vi.mock('readline', () => ({
@@ -64,7 +59,10 @@ describe('CLI prompts', () => {
         input: process.stdin,
         output: process.stdout,
       });
-      expect(mockQuestion).toHaveBeenCalledWith('Enter your name (Default): ', expect.any(Function));
+      expect(mockQuestion).toHaveBeenCalledWith(
+        'Enter your name (Default): ',
+        expect.any(Function)
+      );
       expect(mockClose).toHaveBeenCalled();
       expect(result).toBe('User Input');
     });

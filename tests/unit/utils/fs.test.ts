@@ -180,8 +180,8 @@ describe('fs utilities', () => {
       await writeFile(join(tempDir, 'file2.txt'), 'content2');
       const files = await listFiles(tempDir);
       expect(files).toHaveLength(2);
-      expect(files.some(f => f.includes('file1.txt'))).toBe(true);
-      expect(files.some(f => f.includes('file2.txt'))).toBe(true);
+      expect(files.some((f) => f.includes('file1.txt'))).toBe(true);
+      expect(files.some((f) => f.includes('file2.txt'))).toBe(true);
     });
 
     it('returns empty array for empty directory', async () => {
@@ -195,8 +195,8 @@ describe('fs utilities', () => {
       await writeFile(join(subDir, 'child.txt'), 'child');
       const files = await listFiles(tempDir, { recursive: true });
       expect(files).toHaveLength(2);
-      expect(files.some(f => f.includes('root.txt'))).toBe(true);
-      expect(files.some(f => f.includes('child.txt'))).toBe(true);
+      expect(files.some((f) => f.includes('root.txt'))).toBe(true);
+      expect(files.some((f) => f.includes('child.txt'))).toBe(true);
     });
 
     it('filters files by pattern', async () => {
@@ -205,7 +205,7 @@ describe('fs utilities', () => {
       await writeFile(join(tempDir, 'file3.txt'), 'content3');
       const files = await listFiles(tempDir, { pattern: /\.txt$/ });
       expect(files).toHaveLength(2);
-      expect(files.every(f => f.endsWith('.txt'))).toBe(true);
+      expect(files.every((f) => f.endsWith('.txt'))).toBe(true);
     });
 
     it('does not include directories', async () => {

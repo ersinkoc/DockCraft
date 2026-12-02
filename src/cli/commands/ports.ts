@@ -24,24 +24,31 @@ export async function ports(args: ParsedArgs): Promise<void> {
 
   // Check specific ports
   if (checkOption) {
-    const portsToCheck = checkOption.split(',').map((s) => s.trim()).filter(Boolean).map((value) => {
-      const port = /^\d+$/.test(value) ? Number(value) : NaN;
-      if (!isPort(port)) {
-        throw new Error(`Invalid port '${value}'. Ports must be numbers between 1-65535.`);
-      }
-      return port;
-    });
+    const portsToCheck = checkOption
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((value) => {
+        const port = /^\d+$/.test(value) ? Number(value) : NaN;
+        if (!isPort(port)) {
+          throw new Error(`Invalid port '${value}'. Ports must be numbers between 1-65535.`);
+        }
+        return port;
+      });
     const results = await checkPorts(portsToCheck);
 
     if (asJson) {
       json(Object.fromEntries(results));
     } else {
-      table(['Port', 'Status'], [
-        ...Array.from(results.entries()).map(([port, available]) => [
-          String(port),
-          available ? '✓ Available' : '✗ In use',
-        ]),
-      ]);
+      table(
+        ['Port', 'Status'],
+        [
+          ...Array.from(results.entries()).map(([port, available]) => [
+            String(port),
+            available ? '✓ Available' : '✗ In use',
+          ]),
+        ]
+      );
     }
     return;
   }
@@ -52,7 +59,9 @@ export async function ports(args: ParsedArgs): Promise<void> {
     const start = Number(match?.[1]);
     const end = Number(match?.[2]);
     if (!match || !isPort(start) || !isPort(end) || start > end) {
-      throw new Error('Invalid range format. Use: --range START-END with ports 1-65535 (e.g., 3000-3010)');
+      throw new Error(
+        'Invalid range format. Use: --range START-END with ports 1-65535 (e.g., 3000-3010)'
+      );
     }
 
     const port = await findAvailablePortInRange(start, end);
@@ -72,8 +81,9 @@ export async function ports(args: ParsedArgs): Promise<void> {
     json(defaults);
   } else {
     subtitle('Default service ports:');
-    table(['Service', 'Port'], [
-      ...Object.entries(defaults).map(([service, port]) => [service, String(port)]),
-    ]);
+    table(
+      ['Service', 'Port'],
+      [...Object.entries(defaults).map(([service, port]) => [service, String(port)])]
+    );
   }
 }

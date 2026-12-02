@@ -98,11 +98,7 @@ export async function findAvailablePortInRange(
  * Resolve port based on strategy
  */
 export async function resolvePort(options: PortResolveOptions = {}): Promise<number> {
-  const {
-    preferred = 3000,
-    strategy = 'auto',
-    range,
-  } = options;
+  const { preferred = 3000, strategy = 'auto', range } = options;
 
   switch (strategy) {
     case 'fixed':
@@ -123,7 +119,7 @@ export async function resolvePort(options: PortResolveOptions = {}): Promise<num
         }
         throw new NoPortAvailableError([start, end]);
       }
-      // Fall through to auto if no range specified
+    // Fall through to auto if no range specified
     case 'auto':
     default: {
       // Find next available starting from preferred
