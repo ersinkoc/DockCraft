@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Fixed
 
 - **`dockcraft init -p 8080` used `8080` as both the port and the preset.** Any
@@ -258,6 +260,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.3.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.2.0
 [1.1.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.1.1
