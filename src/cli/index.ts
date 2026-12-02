@@ -4,7 +4,7 @@
 
 import type { ParsedArgs } from '../types.js';
 import { VERSION } from '../version.js';
-import { parseArgs } from './parser.js';
+import { ambiguousShortOption, parseArgs } from './parser.js';
 import { error } from './output.js';
 
 // Commands
@@ -73,13 +73,13 @@ USAGE:
   dockcraft init [options]
 
 OPTIONS:
-  --preset <name>     Use a preset configuration
-  --name <name>       Project name
-  --port <port>       App port
-  --services <list>   Comma-separated service list
-  --output <dir>      Directory to write dockcraft.config.mts to
-  --force             Overwrite an existing config file
-  -y, --yes           Skip prompts, use defaults (required without a terminal)
+  --preset <name>         Use a preset configuration
+  -n, --name <name>       Project name
+  --port <port>           App port
+  -s, --services <list>   Comma-separated service list
+  -o, --output <dir>      Directory to write dockcraft.config.mts to
+  -f, --force             Overwrite an existing config file
+  -y, --yes               Skip prompts, use defaults (required without a terminal)
 `);
       break;
     case 'generate':
@@ -88,10 +88,10 @@ USAGE:
   dockcraft generate [options]
 
 OPTIONS:
-  --config <file>     Config file path (default: first of dockcraft.config.{ts,mts,js,mjs,cjs})
-  --dry-run           Preview without writing
-  --force             Overwrite existing files
-  --output <dir>      Output directory
+  -c, --config <file>  Config file path (default: first of dockcraft.config.{ts,mts,js,mjs,cjs})
+  -d, --dry-run        Preview without writing
+  -f, --force          Overwrite existing files
+  -o, --output <dir>   Output directory
 `);
       break;
     case 'ports':
@@ -100,9 +100,9 @@ USAGE:
   dockcraft ports [options]
 
 OPTIONS:
-  --check <ports>     Check specific ports (comma-separated)
-  --range <start-end> Scan port range
-  --json              Output as JSON
+  -c, --check <ports>      Check specific ports (comma-separated)
+  -r, --range <start-end>  Scan port range
+  -j, --json               Output as JSON
 `);
       break;
     case 'presets':
@@ -166,6 +166,13 @@ export async function main(cliArgs: string[] = process.argv.slice(2)): Promise<v
   if (!handler) {
     error(`Unknown command: ${args.command}`);
     console.log('Run "dockcraft --help" for usage information.');
+    process.exitCode = 1;
+    return;
+  }
+
+  const ambiguous = ambiguousShortOption(args);
+  if (ambiguous) {
+    error(ambiguous);
     process.exitCode = 1;
     return;
   }

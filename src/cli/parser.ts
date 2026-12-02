@@ -93,23 +93,66 @@ export function parseArgs(args: string[]): ParsedArgs {
 }
 
 /**
- * Check if a flag is set
+ * Explicit single-letter aliases (long name -> letter). An option without an entry
+ * has no short form: `-p` is neither `--port` nor `--preset`.
  */
-export function hasFlag(args: ParsedArgs, flag: string): boolean {
-  if (args.flags.has(flag)) return true;
-  const firstChar = flag[0];
-  return firstChar !== undefined && args.flags.has(firstChar);
+export const SHORT_ALIASES: Readonly<Record<string, string>> = {
+  help: 'h',
+  version: 'v',
+  yes: 'y',
+  force: 'f',
+  name: 'n',
+  services: 's',
+  output: 'o',
+  config: 'c',
+  'dry-run': 'd',
+  check: 'c',
+  range: 'r',
+  json: 'j',
+};
+
+/** Long options of each command (used to explain single-letter options). */
+const COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
+  init: ['preset', 'name', 'port', 'services', 'output', 'force', 'yes'],
+  generate: ['config', 'dry-run', 'force', 'output'],
+  ports: ['check', 'range', 'json'],
+};
+
+/**
+ * Error message for a single-letter option that is not an alias of the command but
+ * could stand for several of its options (`init -p`: --port or --preset), or undefined.
+ */
+export function ambiguousShortOption(args: ParsedArgs): string | undefined {
+  const longs = COMMAND_OPTIONS[args.command] ?? [];
+  for (const key of [...args.flags, ...args.options.keys()]) {
+    if (key.length !== 1 || key === 'h' || key === 'v') continue;
+    if (longs.some((long) => SHORT_ALIASES[long] === key)) continue;
+    const candidates = longs.filter((long) => long.startsWith(key));
+    if (candidates.length > 1) {
+      return `Option -${key} is ambiguous: use ${candidates.map((long) => `--${long}`).join(' or ')}.`;
+    }
+  }
+  return undefined;
 }
 
 /**
- * Get an option value
+ * Check if a flag is set (long name or its short alias)
+ */
+export function hasFlag(args: ParsedArgs, flag: string): boolean {
+  if (args.flags.has(flag)) return true;
+  const short = SHORT_ALIASES[flag];
+  return short !== undefined && args.flags.has(short);
+}
+
+/**
+ * Get an option value (long name or its short alias)
  */
 export function getOption(args: ParsedArgs, option: string, defaultValue = ''): string {
   const value = args.options.get(option);
   if (value !== undefined) return value;
-  const firstChar = option[0];
-  if (firstChar !== undefined) {
-    const shortValue = args.options.get(firstChar);
+  const short = SHORT_ALIASES[option];
+  if (short !== undefined) {
+    const shortValue = args.options.get(short);
     if (shortValue !== undefined) return shortValue;
   }
   return defaultValue;

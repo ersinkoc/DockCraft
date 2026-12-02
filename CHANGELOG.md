@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`dockcraft init -p 8080` used `8080` as both the port and the preset.** Any
+  single-letter option stood for every long option starting with that letter
+  (`-p` for `--port` and `--preset`). Short options are now an explicit list
+  (`-n --name`, `-s --services`, `-o --output`, `-f --force`, `-y --yes`,
+  `-c --config` / `--check`, `-d --dry-run`, `-r --range`, `-j --json`, `-h`, `-v`,
+  shown in each command's `--help`), and a letter that could mean several
+  options of the command fails with `Option -p is ambiguous: use --preset or --port.`
+
+### Documentation
+
+- `.env.example` is written in the Docker Compose `.env` format; the README now
+  says so and explains how the npm `dotenv` package reads its double-quoted values
+  differently.
+
 ## [1.2.1] - 2026-12-02
 
 ### Fixed

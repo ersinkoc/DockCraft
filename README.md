@@ -438,6 +438,16 @@ It lists the same variables the app container gets: `POSTGRES_URL` (also as
 plugin services, and the `*_HOST`, `*_PORT`, `*_USER`, `*_PASSWORD` and
 database variables of each service.
 
+Values are written in the Docker Compose `.env` format: plain values as-is,
+values with spaces or special characters (`#`, `$`, quotes, ...) in single
+quotes (taken literally), and values that contain a single quote or a line
+break in double quotes with `\\`, `"`, `$`, `\n` and `\r` escaped. Compose
+(`docker compose --env-file`, `env_file:`) reads every value back exactly.
+Other loaders differ only for those double-quoted values: the npm `dotenv`
+package, for example, does not unescape `\\`, `\"` or `\$`, so check such
+values (they only occur when a password or other value contains a `'`) if
+your app loads the file with `dotenv`.
+
 ## License
 
 MIT

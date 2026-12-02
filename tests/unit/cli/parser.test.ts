@@ -6,6 +6,7 @@ import {
   getBooleanFlag,
   parseList,
   parsePortRange,
+  ambiguousShortOption,
 } from '../../../src/cli/parser.js';
 
 describe('CLI parser', () => {
@@ -120,6 +121,22 @@ describe('CLI parser', () => {
     it('returns empty string by default', () => {
       const args = parseArgs(['generate']);
       expect(getOption(args, 'config')).toBe('');
+    });
+  });
+
+  describe('short options', () => {
+    it('only explicit aliases stand for long options (-p is neither --port nor --preset)', () => {
+      const args = parseArgs(['init', '-p', '8080']);
+      expect(getOption(args, 'port')).toBe('');
+      expect(getOption(args, 'preset')).toBe('');
+      expect(getOption(parseArgs(['ports', '-c', '3000']), 'check')).toBe('3000');
+      expect(getBooleanFlag(parseArgs(['init', '-fy']), 'yes')).toBe(true);
+    });
+
+    it('reports a letter that could mean several options of the command', () => {
+      expect(ambiguousShortOption(parseArgs(['init', '-p', '8080']))).toBe('Option -p is ambiguous: use --preset or --port.');
+      expect(ambiguousShortOption(parseArgs(['init', '-n', 'demo', '-y']))).toBeUndefined();
+      expect(ambiguousShortOption(parseArgs(['generate', '-c', 'x.ts', '-h']))).toBeUndefined();
     });
   });
 

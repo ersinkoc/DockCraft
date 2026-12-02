@@ -8,7 +8,8 @@ import { connectionStringVar, hasDatabaseUrlAlias } from './compose.js';
 const BUILT_IN_SERVICES = new Set(['postgres', 'mysql', 'mongo', 'redis']);
 
 /**
- * Format a value for a dotenv / Compose `.env` file.
+ * Format a value for a Docker Compose `.env` file (Compose's dotenv dialect: see
+ * the README for how other dotenv loaders read the double-quoted form).
  * Plain values are written as-is; values with whitespace, quotes, `#`, `$`
  * or other special characters are single-quoted (taken literally, no
  * interpolation); values that contain a single quote or a line break are

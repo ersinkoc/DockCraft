@@ -194,6 +194,13 @@ describe('dockcraft CLI', () => {
       expect(defaultProjectName('/tmp/123')).toBe('my-app');
     });
 
+    it('rejects the ambiguous -p (--port or --preset) instead of using it for both', async () => {
+      const result = await runCli(['init', '-y', '-n', 'demo', '-p', '8080', '-o', dir]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('Option -p is ambiguous: use --preset or --port.');
+      expect(existsSync(join(dir, 'dockcraft.config.mts'))).toBe(false);
+    });
+
     it('accepts port auto', async () => {
       const result = await runCli(['init', '-y', '--name', 'demo', '--port', 'auto', '--output', dir]);
       expect(result.code).toBe(0);
