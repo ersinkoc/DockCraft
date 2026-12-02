@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
 ### Documentation
 - README examples are run by the test suite (`tests/readme/readme-examples.test.ts`): config
   fragments are type-checked inside `defineConfig()` and generated with, ports are probed against
@@ -266,6 +268,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.3.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.3.1
 [1.3.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ersinkoc/DockCraft/releases/tag/v1.2.0
