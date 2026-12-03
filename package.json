@@ -60,6 +60,7 @@
     "nodejs",
     "typescript"
   ],
+  "author": "Ersin Koç",
   "license": "MIT",
   "repository": {
     "type": "git",
