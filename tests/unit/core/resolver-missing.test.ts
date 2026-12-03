@@ -207,6 +207,29 @@ describe('Resolver missing coverage', () => {
       expect(result.app.port).toBeGreaterThan(0);
     });
 
+    it('auto and range ports skip host ports already published by the config', async () => {
+      // Nothing listens on the app port yet, so a host probe alone reports it free.
+      const config: DockcraftConfig = {
+        name: 'testapp',
+        app: { port: 47310 },
+        services: { redis: { port: { start: 47310, end: 47340 } } },
+      };
+      const result = await resolveConfig(config);
+      const hostPort = result.services.redis!.hostPort!;
+      expect(hostPort).not.toBe(47310);
+      expect(hostPort).toBeGreaterThan(47310);
+      expect(hostPort).toBeLessThanOrEqual(47340);
+    });
+
+    it('a range whose only port is published by the config has no available port', async () => {
+      const config: DockcraftConfig = {
+        name: 'testapp',
+        app: { port: 47350 },
+        services: { redis: { port: { start: 47350, end: 47350 } } },
+      };
+      await expect(resolveConfig(config)).rejects.toThrow('No available port in range 47350-47350');
+    });
+
     it('resolves config with services', async () => {
       const config: DockcraftConfig = {
         name: 'testapp',

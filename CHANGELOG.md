@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`port: 'auto'` and `port: { start, end }` could pick a host port the same configuration
+  already publishes.** Only the host was probed, and the app (or an earlier service) is not
+  running yet, so e.g. a plugin service with default port 3000 and `port: 'auto'` next to the
+  app on 3000 got 3000 and generation failed with "already published by 'app'". Automatic
+  ports now skip the app port and the ports of earlier services.
+
 ## [1.3.1] - 2026-12-02
 
 ### Documentation

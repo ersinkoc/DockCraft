@@ -14,11 +14,11 @@ import type {
   RedisConfig,
   CustomServiceConfig,
 } from '../types.js';
-import { PresetNotFoundError, ServiceNotFoundError } from '../types.js';
+import { NoPortAvailableError, PresetNotFoundError, ServiceNotFoundError } from '../types.js';
 import { getPreset } from '../presets/index.js';
 import { getService } from '../services/index.js';
 import { deepMerge } from '../utils/merge.js';
-import { resolvePort } from '../ports/scanner.js';
+import { findAvailablePortInRange, resolvePort } from '../ports/scanner.js';
 import { normalizeAppConfig, normalizeConfig, normalizeOutputConfig } from './config.js';
 
 /**
@@ -57,16 +57,21 @@ export function mergePreset(config: DockcraftConfig, presetName: string): Dockcr
  * - `port: 5433`: publish container port `containerPort` on host port 5433
  * - `port: 'auto'`: publish on the first free host port from `containerPort` up
  * - `port: { start, end }`: publish on the first free host port in the range
+ *
+ * `'auto'` and ranges skip the host ports in `claimed` (already published by the
+ * app or an earlier service of the same configuration).
  */
 async function resolveServicePorts(
   portConfig: ServiceConfig['port'],
-  containerPort: number
+  containerPort: number,
+  claimed: ReadonlySet<number> = new Set()
 ): Promise<{ port: number; hostPort?: number }> {
   if (portConfig === 'auto') {
-    return {
-      port: containerPort,
-      hostPort: await resolvePort({ preferred: containerPort, strategy: 'auto' }),
-    };
+    let hostPort = await resolvePort({ preferred: containerPort, strategy: 'auto' });
+    while (claimed.has(hostPort)) {
+      hostPort = await resolvePort({ preferred: hostPort + 1, strategy: 'auto' });
+    }
+    return { port: containerPort, hostPort };
   }
   if (typeof portConfig === 'number') {
     return { port: containerPort, hostPort: portConfig };
@@ -74,14 +79,17 @@ async function resolveServicePorts(
   if (portConfig && typeof portConfig === 'object') {
     const startPort = portConfig.start ?? containerPort;
     const endPort = portConfig.end ?? startPort + 100;
-    return {
-      port: containerPort,
-      hostPort: await resolvePort({
-        preferred: startPort,
-        strategy: 'range',
-        range: [startPort, endPort],
-      }),
-    };
+    let hostPort: number | undefined = await resolvePort({
+      preferred: startPort,
+      strategy: 'range',
+      range: [startPort, endPort],
+    });
+    while (hostPort !== undefined && claimed.has(hostPort)) {
+      hostPort =
+        hostPort < endPort ? await findAvailablePortInRange(hostPort + 1, endPort) : undefined;
+    }
+    if (hostPort === undefined) throw new NoPortAvailableError([startPort, endPort]);
+    return { port: containerPort, hostPort };
   }
   return { port: containerPort };
 }
@@ -93,11 +101,16 @@ export async function resolveServiceConfig(
   name: string,
   config: ServiceConfig & { image?: string; healthcheck?: string },
   projectName: string,
-  definitions?: ReadonlyMap<string, ServiceDefinition>
+  definitions?: ReadonlyMap<string, ServiceDefinition>,
+  claimedPorts?: ReadonlySet<number>
 ): Promise<ResolvedServiceConfig> {
   // Check if it's a custom service (has image property)
   if ('image' in config && config.image) {
-    return resolveCustomService(name, config as CustomServiceConfig & { image: string });
+    return resolveCustomService(
+      name,
+      config as CustomServiceConfig & { image: string },
+      claimedPorts
+    );
   }
 
   // Get service definition (plugin services take precedence over built-ins)
@@ -106,7 +119,11 @@ export async function resolveServiceConfig(
     throw new ServiceNotFoundError(name);
   }
 
-  const { port, hostPort } = await resolveServicePorts(config.port, definition.defaultPort);
+  const { port, hostPort } = await resolveServicePorts(
+    config.port,
+    definition.defaultPort,
+    claimedPorts
+  );
 
   // Resolve version
   const version = config.version ?? definition.defaultVersion;
@@ -185,7 +202,8 @@ export async function resolveServiceConfig(
  */
 async function resolveCustomService(
   name: string,
-  config: CustomServiceConfig & { image: string }
+  config: CustomServiceConfig & { image: string },
+  claimedPorts?: ReadonlySet<number>
 ): Promise<ResolvedServiceConfig> {
   let containerPort = 80;
   if (typeof config.port === 'number') {
@@ -194,7 +212,7 @@ async function resolveCustomService(
     containerPort = config.port.start;
   }
 
-  const { port, hostPort } = await resolveServicePorts(config.port, containerPort);
+  const { port, hostPort } = await resolveServicePorts(config.port, containerPort, claimedPorts);
 
   return {
     name,
@@ -250,14 +268,21 @@ export async function resolveConfig(config: DockcraftConfig): Promise<ResolvedCo
   // Resolve all services
   const definitions = pluginServiceDefinitions(finalConfig.plugins);
   const services: Record<string, ResolvedServiceConfig> = {};
+  // Host ports already published, so 'auto' and ranges do not pick them again
+  const claimedPorts = new Set<number>([app.port]);
   for (const [name, serviceConfig] of Object.entries(finalConfig.services ?? {})) {
     if (serviceConfig) {
-      services[name] = await resolveServiceConfig(
+      const service = await resolveServiceConfig(
         name,
         serviceConfig,
         finalConfig.name,
-        definitions
+        definitions,
+        claimedPorts
       );
+      services[name] = service;
+      for (const port of [service.hostPort ?? service.port, ...(service.ports ?? [])]) {
+        claimedPorts.add(port);
+      }
     }
   }
 
