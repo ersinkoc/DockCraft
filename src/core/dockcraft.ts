@@ -13,7 +13,7 @@ import { resolveConfig } from './resolver.js';
 import { validateConfig, validateResolvedConfig } from './validator.js';
 import { generateAll } from '../generators/index.js';
 import { writeFile, fileExists } from '../utils/fs.js';
-import { isAbsolute, join, normalize } from 'path';
+import { isAbsolute, join, normalize, posix } from 'path';
 
 function validationError(prefix: string, errors: ValidationErrorItem[]): ValidationError {
   const errorMessages = errors.map((e) => `  - ${e.message}`).join('\n');
@@ -31,6 +31,15 @@ export function isSafeOutputPath(fileName: string): boolean {
     return false;
   const normalized = normalize(fileName.replace(/\\/g, '/'));
   return !normalized.split(/[\\/]/).includes('..') && normalized !== '.';
+}
+
+/**
+ * Key under which two output file names count as the same file: `./a`,
+ * `x/../a` and `a` are one path, and file systems on Windows and macOS
+ * ignore case.
+ */
+function outputFileKey(fileName: string): string {
+  return posix.normalize(fileName.replace(/\\/g, '/')).toLowerCase();
 }
 
 /**
@@ -75,6 +84,7 @@ export async function dockcraft(
   const generated = generateAll(resolved, context);
 
   // Plugin output generators
+  const claimedFiles = new Set(Object.keys(generated).map(outputFileKey));
   for (const plugin of config.plugins ?? []) {
     for (const output of plugin.outputs ?? []) {
       if (!isSafeOutputPath(output.file)) {
@@ -84,12 +94,14 @@ export async function dockcraft(
           'UNSAFE_OUTPUT_PATH'
         );
       }
-      if (output.file in generated) {
+      const fileKey = outputFileKey(output.file);
+      if (claimedFiles.has(fileKey)) {
         throw new ConfigError(
           `Plugin '${plugin.name}' output '${output.name}' would overwrite generated file '${output.file}'.`,
           'DUPLICATE_OUTPUT'
         );
       }
+      claimedFiles.add(fileKey);
       generated[output.file] = output.generate(resolved, context);
     }
   }

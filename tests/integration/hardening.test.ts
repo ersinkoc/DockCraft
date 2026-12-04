@@ -464,6 +464,42 @@ describe('1.0.0 regressions', () => {
       await expect(generate({ name: 'x', plugins: [dup] })).rejects.toThrow('would overwrite');
       expect(existsSync(join(tmpdir(), 'escape.txt'))).toBe(false);
     });
+
+    it('treats other spellings of a generated file name as the same file', async () => {
+      for (const file of ['./Dockerfile', 'k8s/../Dockerfile', 'dockerfile', '.\\Dockerfile']) {
+        const plugin: Plugin = {
+          name: 'dup',
+          outputs: [{ name: 'o', file, generate: () => 'x' }],
+        };
+        await expect(generate({ name: 'x', plugins: [plugin] }), file).rejects.toThrow(
+          'would overwrite'
+        );
+      }
+      const twice: Plugin = {
+        name: 'twice',
+        outputs: [
+          { name: 'a', file: 'k8s/app.yml', generate: () => 'a' },
+          { name: 'b', file: 'k8s//app.yml', generate: () => 'b' },
+        ],
+      };
+      await expect(generate({ name: 'x', plugins: [twice] })).rejects.toThrow('would overwrite');
+      // names of Object.prototype members are ordinary file names
+      const files = await generate({
+        name: 'x',
+        plugins: [
+          { name: 'p', outputs: [{ name: 'o', file: 'constructor', generate: () => 'c' }] },
+        ],
+      });
+      expect(files.get('constructor')).toBe('c');
+    });
+
+    it('does not declare Windows bind mounts as named volumes', async () => {
+      const c = await compose({
+        name: 'x',
+        app: { volumes: ['C:\\data:/app/data', 'D:/logs:/app/logs', 'pgdata:/x'] },
+      });
+      expect(Object.keys(c.volumes)).toEqual(['pgdata']);
+    });
   });
 
   describe('getConnectionString', () => {

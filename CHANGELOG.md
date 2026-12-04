@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A plugin output could replace a generated file despite the duplicate check.** Only the
+  exact file name was compared, so `./docker-compose.yml`, `k8s/../Dockerfile` or `dockerfile`
+  (the same file on Windows and macOS) silently overwrote the generated file, and two plugin
+  outputs could write the same file. Names are now compared as normalized, case-insensitive
+  paths and every such clash fails with `DUPLICATE_OUTPUT`. Output files named like
+  `Object.prototype` members (`constructor`, `toString`) were wrongly rejected as duplicates.
+- **Windows bind mounts were declared as named volumes.** A volume such as `C:\data:/app/data`
+  or `D:/logs:/app/logs` added a bogus `C:` / `D:` entry under the top-level `volumes:` key of
+  `docker-compose.yml`; a drive letter followed by a path separator is now treated as a bind
+  mount, as Docker Compose does.
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed

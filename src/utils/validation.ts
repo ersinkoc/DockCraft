@@ -135,13 +135,16 @@ export function isContainerPath(value: unknown): value is string {
 
 /**
  * Return the named-volume part of a volume spec (`name:/path[:mode]`),
- * or undefined for bind mounts (`./src:/app`, `/host:/ctr`, `~/x:/y`)
- * and anonymous volumes (`/data`).
+ * or undefined for bind mounts (`./src:/app`, `/host:/ctr`, `~/x:/y`,
+ * Windows paths such as `C:\data:/app` or `C:/data:/app`) and anonymous
+ * volumes (`/data`).
  */
 export function namedVolume(spec: string): string | undefined {
   const index = spec.indexOf(':');
   if (index <= 0) return undefined;
   const source = spec.slice(0, index);
+  // A drive letter followed by a path separator is a Windows bind mount, as Compose reads it
+  if (/^[a-zA-Z]$/.test(source) && /^[\\/]/.test(spec.slice(index + 1))) return undefined;
   return /^[a-zA-Z0-9][\w.-]*$/.test(source) ? source : undefined;
 }
 

@@ -159,6 +159,15 @@ describe('small helpers', () => {
     expect(namedVolume('/anon')).toBeUndefined();
   });
 
+  it('namedVolume treats Windows drive paths as bind mounts', () => {
+    expect(namedVolume('C:\\data:/app/data')).toBeUndefined();
+    expect(namedVolume('d:/logs:/app/logs:ro')).toBeUndefined();
+    expect(namedVolume('c:/x')).toBeUndefined();
+    // a one-letter named volume is still a named volume
+    expect(namedVolume('c:data')).toBe('c');
+    expect(namedVolume('cc:/x')).toBe('cc');
+  });
+
   it('validates health check paths and compose service names', () => {
     expect(isHealthcheckPath('/health?full=1')).toBe(true);
     expect(isHealthcheckPath('/x$(id)')).toBe(false);
