@@ -438,6 +438,39 @@ describe('1.0.0 regressions', () => {
       expect(readFileSync(join(dir, 'k8s/deploy.yml'), 'utf8')).toBe('name: x\n');
     });
 
+    it('rejects with an error thrown by a plugin function, before writing any file', async () => {
+      dir = mkdtempSync(join(tmpdir(), 'dockcraft-plugin-'));
+      const error = new Error('plugin failed');
+      const fail = (): never => {
+        throw error;
+      };
+      const plugins: Plugin[][] = [
+        [{ name: 'out', outputs: [{ name: 'o', file: 'o.txt', generate: fail }] }],
+        [defineService({ name: 'svc', image: fail, defaultPort: 1234, defaultVersion: '1' })],
+        [
+          defineService({
+            name: 'svc',
+            image: 'svc:1',
+            defaultPort: 1234,
+            defaultVersion: '1',
+            connectionString: fail,
+          }),
+        ],
+      ];
+      for (const plugin of plugins) {
+        await expect(
+          dockcraft({
+            name: 'x',
+            app: { port: 3000 },
+            plugins: plugin,
+            services: plugin[0]!.services ? { svc: {} } : {},
+            output: { dir },
+          })
+        ).rejects.toBe(error);
+      }
+      expect(existsSync(join(dir, 'Dockerfile'))).toBe(false);
+    });
+
     it('refuses plugin outputs that escape the output directory or replace generated files', async () => {
       for (const file of [
         '../escape.txt',

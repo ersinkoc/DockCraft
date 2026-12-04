@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The README now says where errors thrown by plugin functions (`image`, `connectionString`,
+  an output's `generate`) go: `dockcraft()` rejects with them unchanged before writing any
+  file, and the CLI prints the message and exits with code 1.
+
 ## [1.3.3] - 2026-12-04
 
 ### Fixed

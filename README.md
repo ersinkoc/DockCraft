@@ -301,6 +301,8 @@ export default defineConfig({
 });
 ```
 
+Errors thrown by your plugin functions (`image`, `connectionString`, an output's `generate`) are not caught: `dockcraft()` rejects with the error unchanged before any file is written, and the CLI prints its message and exits with code 1.
+
 ## Presets
 
 Available presets:
