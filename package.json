@@ -1,6 +1,6 @@
 {
   "name": "@oxog/dockcraft",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Zero-dependency Docker orchestration toolkit for Node.js projects",
   "type": "module",
   "main": "./dist/index.cjs",
