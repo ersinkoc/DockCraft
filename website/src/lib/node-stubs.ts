@@ -63,3 +63,6 @@ export function relative(from: string, to: string): string {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return [...a.slice(i).map(() => '..'), ...b.slice(i)].join('/');
 }
+
+// path.posix is the same POSIX implementation
+export const posix = { normalize, join, isAbsolute, dirname, basename, extname, relative };
